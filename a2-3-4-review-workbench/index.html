@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2.3–A2.4 Review Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding-bottom:5rem}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+  .wrap{max-width:60rem;margin:0 auto;padding:0 1.2rem}
+  header{background:var(--blue-deep);color:#EEF3FB;padding:1.6rem 0 1.3rem}
+  header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.6vw,2.4rem);line-height:1.08;margin-bottom:.4rem}
+  header p{max-width:60ch;opacity:.92}
+  .kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#F0C878;margin-bottom:.4rem}
+
+  .bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1.5px solid var(--line);padding:.55rem 0}
+  .bar .wrap{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:.8rem;background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem}
+  .chip b{color:var(--blue-deep)}
+  .lvl button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .8rem;margin-right:.3rem;font-family:var(--mono);font-size:.78rem}
+  .lvl button.on{background:var(--blue-deep);color:#fff;border-color:var(--blue-deep)}
+  .bar .right{margin-left:auto;display:flex;gap:.4rem}
+  .bar .right button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.85rem}
+
+  section{margin-top:2.2rem}
+  h2{font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,2.6vw,1.8rem);margin-bottom:.3rem}
+  h2 .n{font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;color:var(--amber);display:block;margin-bottom:.2rem}
+  .lead{color:var(--muted);margin-bottom:1rem;max-width:70ch}
+  .howto{background:var(--amber-wash);border:1.5px solid var(--amber);border-radius:8px;padding:.9rem 1.1rem;margin:.8rem 0 1.2rem}
+  .howto ol{padding-left:1.2rem}
+  .howto li{margin-bottom:.25rem}
+
+  .q{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1.1rem;margin-bottom:.8rem}
+  .qh{font-weight:700;margin-bottom:.55rem}
+  .tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;background:var(--blue-wash);color:var(--blue-deep);border-radius:999px;padding:.1rem .5rem;margin-right:.35rem}
+  .marks{font-family:var(--mono);font-size:.8rem;color:var(--amber)}
+  .opts{display:flex;flex-wrap:wrap;gap:.4rem}
+  .opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.32rem .75rem;text-align:left}
+  .opts button:hover{border-color:var(--blue)}
+  .q.answered .opts button{pointer-events:none}
+  .q.answered .opts button.faded{opacity:.45}
+  .opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);font-weight:700}
+  .opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:.5rem;font-size:.92em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q.answered .why{display:block}
+
+  textarea{width:100%;min-height:6.5rem;font-family:var(--body);font-size:.97em;line-height:1.5;padding:.6rem .8rem;border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}
+  textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  textarea[readonly]{background:#F8FAFC;color:var(--muted)}
+  .row{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-top:.5rem}
+  .submit{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .submit:disabled{background:var(--good-wash);color:var(--good);font-weight:700}
+  .hint{font-size:.82em;color:var(--muted)}
+  .hint.warn{color:var(--bad);font-weight:700}
+  .ms{display:none;margin-top:.8rem;border-top:1.5px dashed var(--line);padding-top:.7rem}
+  .q.shown .ms{display:block}
+  .mst{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+  .ms ul{padding-left:1.1rem;margin-bottom:.5rem}
+  .ms li{margin-bottom:.2rem}
+  .fullans{background:var(--good-wash);border-radius:6px;padding:.5rem .7rem;margin-bottom:.5rem;font-size:.95em}
+  .note{background:var(--bad-wash);border-radius:6px;padding:.5rem .7rem;font-size:.9em;margin-bottom:.6rem}
+  .selfmark{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;font-size:.92em}
+  .mk{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;width:2.1rem;height:2.1rem;font-family:var(--mono)}
+  .mk.on{background:var(--blue-deep);color:#fff;border-color:var(--blue-deep)}
+  .of{font-family:var(--mono);color:var(--muted)}
+  .src{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:.5rem}
+
+  table.dt{border-collapse:collapse;width:100%;background:var(--card);font-size:.92em}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.45rem .7rem;text-align:left}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  td.num{font-family:var(--mono);white-space:nowrap}
+  tr.good td:first-child{border-left:4px solid var(--good)}
+  tr.ok td:first-child{border-left:4px solid var(--amber)}
+  tr.weak td:first-child{border-left:4px solid var(--bad)}
+  .muted{color:var(--muted)}
+  .foot{margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem;font-size:.9em;color:var(--muted)}
+  #hlnote{background:var(--blue-wash);border:1.5px solid var(--blue);border-radius:8px;padding:.8rem 1rem}
+  @media print{
+    .bar,.howto,#printbtn,#resetbtn,header p{display:none}
+    body{background:#fff;font-size:11pt}
+    .q{break-inside:avoid;border-color:#999}
+    textarea{min-height:0;height:auto;border:none;padding:0;background:#fff;color:#000}
+  }
+  .teach{background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--amber);border-radius:8px;padding:1rem 1.2rem;margin-bottom:1rem}
+  .teach h3{font-family:var(--display);font-size:1.1rem;color:var(--blue-deep);margin:.2rem 0 .5rem}
+  .teach h3+p,.teach p{margin-bottom:.5rem}
+  .teach ul{padding-left:1.2rem;margin-bottom:.5rem}
+  .teach li{margin-bottom:.3rem}
+  .teach code{font-family:var(--mono);background:var(--blue-wash);padding:.05rem .3rem;border-radius:4px;font-size:.92em}
+  .teach table.dt{margin:.5rem 0}
+  .teach.scen{border-left-color:var(--blue)}
+  .bits{display:flex;gap:.3rem;margin:.4rem 0 .6rem}
+  .bits span{font-family:var(--mono);background:var(--blue-deep);color:#fff;border-radius:5px;padding:.25rem 0;width:3.2rem;text-align:center;font-weight:600}
+  .stepper .step{display:none;background:var(--paper);border-radius:6px;padding:.6rem .8rem;margin-bottom:.4rem;border-left:3px solid var(--blue)}
+  .stepper .step.on{display:block}
+  .explorer input[type=range]{width:min(100%,24rem);accent-color:var(--blue)}
+  .lab input.ans{font-family:var(--mono);font-size:1em;padding:.4rem .6rem;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);min-width:14rem}
+  .lab input.ans:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  .lab input.ans.right{background:var(--good-wash);border-color:var(--good);color:var(--good);font-weight:600}
+  .lab input.ans.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad)}
+  .lab .lbl{font-family:var(--mono);font-size:.85rem;color:var(--muted);min-width:9rem}
+  .q.lab.answered .why{display:block}
+  @media print{.teach,.explorer,#stepper{display:none}.q.lab input.ans{border:none;background:#fff}}
+  .diagrams{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.7rem;margin:.6rem 0 .8rem}
+  .diagrams figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.6rem}
+  .diagrams svg{width:100%;height:auto;display:block}
+  .diagrams figcaption{font-size:.88em;color:var(--muted);margin-top:.3rem}
+  .diagrams figcaption b{color:var(--ink)}
+  .nd{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+  .sw{fill:var(--blue-wash);stroke:var(--blue);stroke-width:2}
+  .ln{stroke:var(--muted);stroke-width:1.5}
+  .bb{stroke:var(--blue);stroke-width:2.6}
+  .svgt{fill:var(--blue-deep);font:600 10px "IBM Plex Mono",monospace}
+  .hltag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;background:var(--amber-wash);color:var(--amber);border:1px solid var(--amber);border-radius:4px;padding:.05rem .45rem;vertical-align:middle;margin-left:.4rem}
+  body.sl .hlonly{display:none}
+  .slnote{display:none}
+  body.sl .slnote{display:block}
+  .lvlrow{display:flex;align-items:center;gap:.5rem}
+  .lvlrow .lbl{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+  .plan{border-collapse:collapse;width:100%;background:var(--card);font-size:.92em;margin:.6rem 0}
+  .plan th,.plan td{border:1px solid var(--line);padding:.4rem .65rem;text-align:left;vertical-align:top}
+  .plan th{background:var(--blue-wash);color:var(--blue-deep)}
+  .teach{overflow-x:auto}
+  .si .row{margin:.35rem 0}
+  .si input{font-size:1em;padding:.4rem .6rem;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);min-width:min(14rem,100%)}
+  .si .lbl{font-family:var(--mono);font-size:.85rem;color:var(--muted);min-width:7rem}
+  .savechip.ok{background:var(--good-wash);border-color:var(--good);color:var(--good)}
+  .savechip.warn{background:var(--amber-wash);border-color:var(--amber);color:#7A5208}
+  .printname{display:none}
+  @media print{.printname{display:block;font-weight:700;margin-top:.4rem}}
+  .handin{background:var(--card);border:1.5px solid var(--blue);border-radius:8px;padding:.9rem 1.1rem;margin-top:1rem}
+  @media print{#signin,.handin .row{display:none}}
+  @media (max-width:480px){table.dt{font-size:.85em}table.dt th,table.dt td{padding:.35rem .45rem}}
+  @media print{.diagrams{break-inside:avoid}}
+  .cia{font-family:var(--mono);font-size:.7rem;font-weight:600;border-radius:4px;padding:.02rem .35rem;margin-right:.15rem;background:var(--bad-wash);color:var(--bad)}
+  .slides{font-size:.88em;color:var(--muted);margin-top:.3rem}
+  .slides a{color:var(--blue)}
+  .twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.7rem;margin:.5rem 0 .7rem}
+  .twocol>div{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.6rem .8rem}
+  .twocol h4{font-family:var(--display);font-size:1rem;color:var(--blue-deep);margin-bottom:.25rem}
+  .trap{background:var(--bad-wash);border-radius:6px;padding:.5rem .75rem;font-size:.93em;margin:.5rem 0}
+  .levels{border-collapse:collapse;width:100%;font-size:.9em;margin:.3rem 0 .6rem}
+  .levels th,.levels td{border:1px solid var(--line);padding:.3rem .55rem;text-align:left;vertical-align:top}
+  .levels th{background:var(--amber-wash);color:#7A5208}
+  @media print{.slides{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="kicker">IB DP Computer Science · Y2 · A2.3 + A2.4 · Test on Tue 8 Dec · SL + HL</p>
+    <h1>A2.3–A2.4 Review Workbench: data transmission and network security</h1>
+    <p>Everything in A2.3 and A2.4 in one place, to get you ready for Tuesday's test. Read each card, answer the quick questions (the page checks them), then write the longer answers and mark yourself against the markscheme. Your answers save in this browser as you go. When you have finished, save the page as a PDF and upload it to Classroom.</p>
+    <p class="printname" id="printname"></p>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <span class="chip savechip" id="savechip">Sign in below</span>
+    <span class="chip">Checked by the page: <b id="autoscore">0 / 0</b></span>
+    <span class="chip">Marked by you: <b id="writtenscore">0 / 0</b></span>
+    <span class="chip" id="clockchip">Timer: <b id="clock">00:00</b></span>
+    <span class="right"><button id="printbtn">Print / save as PDF</button><button id="resetbtn">Start over</button></span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section id="signin">
+    <h2><span class="n">Start here</span>Sign in</h2>
+    <div class="q si">
+      <div class="row"><label class="lbl" for="si-first">First name</label><input id="si-first" autocomplete="given-name" maxlength="40"></div>
+      <div class="row"><label class="lbl" for="si-last">Last name</label><input id="si-last" autocomplete="family-name" maxlength="40"></div>
+      <div class="row"><span class="lbl">Level</span><span class="lvl"><button data-l="sl">SL</button><button data-l="hl">HL</button></span></div>
+      <div class="row"><button class="submit" id="si-go">Start</button><span class="hint" id="si-msg"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">How this works</span>Eight parts, then a mini test</h2>
+    <div class="howto">
+      <p style="margin-bottom:.4rem"><b>First, sign in above</b> with your real name and your level, so your name is on your PDF. Your work saves in this browser, so use the same laptop and browser each time. SL hides the three HL-only parts (A2.3.4 routing, A2.4.2 vulnerabilities, A2.4.3 countermeasures) and leaves them out of your scores.</p>
+      <p style="margin-bottom:.4rem"><b>Due: before the start of Tuesday's lesson, 8 December.</b> Finish every part for your level, then click <b>Print / save as PDF</b> at the top and upload the PDF to the Classroom assignment <b>"A2.3–A2.4 Review Workbench"</b>.</p>
+      <ol>
+        <li><b>Part 1, IP addressing (A2.3.1).</b> One card, four quick questions, two written answers.</li>
+        <li><b>Part 2, transmission media (A2.3.2).</b> One card, four quick questions, two written answers.</li>
+        <li><b>Part 3, packet switching (A2.3.3).</b> One card, four quick questions, two written answers.</li>
+        <li class="hlonly"><b>Part 4, static and dynamic routing (A2.3.4, HL only).</b> One card, four quick questions, two written answers.</li>
+        <li><b>Part 5, firewalls (A2.4.1).</b> One card, five quick questions, two written answers.</li>
+        <li class="hlonly"><b>Part 6, network vulnerabilities (A2.4.2, HL only).</b> One card, five quick questions, two written answers.</li>
+        <li class="hlonly"><b>Part 7, network countermeasures (A2.4.3, HL only).</b> One card, five quick questions, two written answers.</li>
+        <li><b>Part 8, encryption and digital certificates (A2.4.4).</b> One card, five quick questions, two written answers.</li>
+        <li><b>Part 9, mini test.</b> One scenario, timed, like the real test. Do it last, without looking back at the cards.</li>
+      </ol>
+      <table class="plan">
+        <tr><th></th><th>Parts</th><th>Time</th></tr>
+        <tr><td><b>SL</b></td><td>1, 2, 3, 5, 8 and 9</td><td>About 75 minutes. Two or three short sittings work better than one long one: for example A2.3 one day, A2.4 the next, the mini test last.</td></tr>
+        <tr><td><b>HL</b></td><td>All nine</td><td>About 2 hours. Do the SL parts first, then 4, 6 and 7, then the mini test.</td></tr>
+      </table>
+      <p><b>Rules:</b> read the card before the questions. Write your own answer before you look at the markscheme. Once you submit a written answer you cannot edit it, and that is the point: it shows you what you really know.</p>
+    </div>
+  </section>
+
+  <!-- ================= PART 1 ================= -->
+  <section>
+    <h2><span class="n">Part 1 · A2.3.1</span>Types of IP addressing</h2>
+    <div class="teach">
+      <h3>Who is it for?</h3>
+      <table class="dt">
+        <tr><th></th><th>IPv4</th><th>IPv6</th></tr>
+        <tr><td><b>Size</b></td><td>32 bits</td><td>128 bits</td></tr>
+        <tr><td><b>Written as</b></td><td>Four numbers 0–255, dotted decimal: <code>192.168.1.10</code></td><td>Eight groups of hexadecimal digits, colons: <code>2001:0db8:85a3:…:7334</code></td></tr>
+        <tr><td><b>Addresses</b></td><td>About 4.3 billion</td><td>About 3.4 × 10<sup>38</sup></td></tr>
+      </table>
+      <p style="margin-top:.5rem"><b>Why IPv6?</b> IPv4 <b>ran out of addresses</b> once phones, laptops and smart devices came online. That is the reason to write.</p>
+      <div class="twocol">
+        <div><h4>Public vs private</h4><p><b>Public:</b> unique on the whole internet, assigned by the ISP, reachable from anywhere. <b>Private:</b> used only inside a LAN, <b>not routable</b> on the internet, reused in millions of homes. Ranges: <code>10.x.x.x</code>, <code>172.16–31.x.x</code>, <code>192.168.x.x</code>.</p></div>
+        <div><h4>Static vs dynamic</h4><p><b>Static:</b> set by hand, never changes; for devices others must always find (web and mail servers, printers). <b>Dynamic:</b> lent by <b>DHCP</b> from a pool, may change; no typing by hand, no two devices clash; for phones and laptops.</p></div>
+      </div>
+      <h3>Network address translation (NAT)</h3>
+      <p>The router swaps each device's <b>private</b> source address for its one <b>public</b> address on the way out, and records the swap in a <b>NAT table</b>. When the reply comes back, it looks up the table and forwards the reply to the right private device.</p>
+      <table class="dt">
+        <tr><th>Inside (private)</th><th>Router uses (public)</th><th>Talking to</th></tr>
+        <tr><td class="num">192.168.1.10 (laptop)</td><td class="num">81.2.69.160 : port 50001</td><td class="num">151.101.0.81</td></tr>
+        <tr><td class="num">192.168.1.11 (phone)</td><td class="num">81.2.69.160 : port 50002</td><td class="num">151.101.0.81</td></tr>
+      </table>
+      <p class="trap"><b>NAT's job is addressing:</b> it minimizes the public addresses needed and lets private devices reach the internet. Hiding the inside is a useful side effect (Part 5), but NAT is not a firewall.</p>
+      <p class="slides">Lesson slides: <a href="../a2-3-data-transmission/">A2.3 Address, packet, wire</a></p>
+    </div>
+    <p class="lead">Four quick checks. Give yourself the reason before you click.</p>
+    <div id="mcq1"></div>
+    <div id="written1"></div>
+  </section>
+
+  <!-- ================= PART 2 ================= -->
+  <section>
+    <h2><span class="n">Part 2 · A2.3.2</span>Transmission media</h2>
+    <div class="teach">
+      <h3>Light, electricity, radio</h3>
+      <p><b>Fiber optic:</b> pulses of <b>light</b> in a glass core; the cladding reflects the light back in. <b>Twisted pair:</b> <b>electrical signals</b> on pairs of copper wires; the twisting cancels some interference. <b>Wireless:</b> <b>radio waves</b> through shared air.</p>
+      <p><b>Attenuation</b> = the signal weakening as it travels. <b>Interference</b> = an outside signal disrupting it (motors, other cables, other Wi-Fi). <b>Bandwidth</b> = the most a link could carry; <b>throughput</b> = what actually gets through.</p>
+      <table class="dt">
+        <tr><th>Factor</th><th>Fiber optic</th><th>Twisted pair</th><th>Wireless</th></tr>
+        <tr><td><b>Bandwidth</b></td><td>Very high</td><td>Moderate</td><td>Low to moderate, varies</td></tr>
+        <tr><td><b>Range</b></td><td>Long: tens of km</td><td>About 100 m, then a switch or repeater</td><td>Short to medium</td></tr>
+        <tr><td><b>Attenuation</b></td><td>Very low</td><td>Moderate to high</td><td>High</td></tr>
+        <tr><td><b>Interference</b></td><td>Very low: light ignores it</td><td>Moderate</td><td>High: open air</td></tr>
+        <tr><td><b>Reliability</b></td><td>High</td><td>Moderate to high</td><td>Variable</td></tr>
+        <tr><td><b>Security</b></td><td>High: hard to tap unnoticed</td><td>Moderate: must reach the cable</td><td>Low unless encrypted</td></tr>
+        <tr><td><b>Cost</b></td><td>High</td><td>Low</td><td>Moderate</td></tr>
+        <tr><td><b>Installation</b></td><td>Complex, specialist</td><td>Moderate, simple runs</td><td>Low: no cabling</td></tr>
+      </table>
+      <p class="muted" style="margin-top:.4rem">In one line: fiber wins on performance and distance and costs the most; twisted pair is cheap and simple; wireless gives mobility.</p>
+      <p class="trap"><b>Compare = factor by factor, both media in every sentence, with the reason.</b> Describing each medium on its own scores 1 mark at most.</p>
+      <p class="slides">Lesson slides: <a href="../a2-3-data-transmission/">A2.3 Address, packet, wire</a></p>
+    </div>
+    <p class="lead">Four quick checks, then two written answers.</p>
+    <div id="mcq2"></div>
+    <div id="written2"></div>
+  </section>
+
+  <!-- ================= PART 3 ================= -->
+  <section>
+    <h2><span class="n">Part 3 · A2.3.3</span>Packet switching</h2>
+    <div class="teach">
+      <h3>Cut up, sent separately, rebuilt</h3>
+      <ol style="padding-left:1.2rem;margin-bottom:.5rem">
+        <li>The message is <b>segmented</b> into small packets. Each is a <b>payload</b> wrapped in a <b>header</b>.</li>
+        <li>Each packet is <b>routed on its own</b>: routers choose the next hop for each one, so packets can take different routes.</li>
+        <li>Packets may arrive <b>out of order</b>; the destination uses the <b>sequence numbers</b> to put them back together.</li>
+        <li>A damaged or lost packet is detected (error check / missing number) and <b>only that packet is resent</b>.</li>
+      </ol>
+      <table class="dt">
+        <tr><th>Header field</th><th>Why it is there</th></tr>
+        <tr><td><b>Destination address</b></td><td>So each packet can be routed on its own</td></tr>
+        <tr><td><b>Source address</b></td><td>So the receiver knows where to send replies or requests for resends</td></tr>
+        <tr><td><b>Sequence number</b></td><td>Packets can arrive out of order: used to reassemble them</td></tr>
+        <tr><td><b>Error check</b> (checksum)</td><td>A packet can be corrupted: the receiver detects it and asks for it again</td></tr>
+      </table>
+      <div class="twocol">
+        <div><h4>Why it is efficient</h4><p>No path is reserved (unlike circuit switching). <b>Many users share the same links</b>, so bandwidth is used while one device is quiet. Small packets: a loss means resending a small piece. A link fails: routers send the next packets another way.</p></div>
+        <div><h4>Switch vs router</h4><p><b>Switch:</b> within one LAN, reads the destination <b>MAC</b> address, delivers to the right device. <b>Router:</b> between networks, reads the destination <b>IP</b> address, uses a routing table to choose the next hop.</p></div>
+      </div>
+      <p class="slides">Lesson slides: <a href="../a2-3-data-transmission/">A2.3 Address, packet, wire</a></p>
+    </div>
+    <p class="lead">Four quick checks, then two written answers.</p>
+    <div id="mcq3"></div>
+    <div id="written3"></div>
+  </section>
+
+  <!-- ================= PART 4 (HL) ================= -->
+  <section>
+    <h2><span class="n">Part 4 · A2.3.4</span>Static and dynamic routing <span class="hltag">HL ONLY</span></h2>
+    <p class="slnote lead">You chose SL, so this part is hidden. Click HL in the sign-in box if you want to see it.</p>
+    <div class="hlonly">
+      <div class="teach">
+        <h3>Who writes the map?</h3>
+        <p>Every router has a <b>routing table</b>: for each destination network, the <b>next hop</b> and a <b>cost</b> (metric; lower is better). The "anything else" row is the <b>default route</b>. A router only decides the next hop, one hop at a time.</p>
+        <div class="twocol">
+          <div><h4>Static routing</h4><p>An <b>administrator types every route by hand</b>. The table stays as typed. Packets always follow those fixed routes, whatever happens.</p></div>
+          <div><h4>Dynamic routing</h4><p>The <b>routers fill in the table themselves</b> using a routing protocol (e.g. RIP, OSPF): each tells its neighbors what it can reach and the cost, and they update when the network changes.</p></div>
+        </div>
+        <p class="trap"><b>Common exam mistake:</b> "static routing has no routing table". Both use one. The difference is <b>who writes it</b> and <b>whether it updates by itself</b>.</p>
+        <table class="dt">
+          <tr><th>Factor</th><th>Static</th><th>Dynamic</th></tr>
+          <tr><td><b>Configuration</b></td><td>Typed by hand</td><td>Learned from neighbors</td></tr>
+          <tr><td><b>Maintenance</b></td><td>Edit routers by hand after every change</td><td>Updates itself</td></tr>
+          <tr><td><b>Complexity</b></td><td>Simple on a small network</td><td>Harder to set up and troubleshoot</td></tr>
+          <tr><td><b>Resource usage</b></td><td>Very low: no routing messages or calculations</td><td>Higher: processing, memory, bandwidth</td></tr>
+          <tr><td><b>Convergence</b></td><td>None, so no recovery by itself: outage lasts until a person fixes it</td><td>A short wobble, then reroutes by itself</td></tr>
+          <tr><td><b>Scalability</b></td><td>Poor: work and mistakes grow with the network</td><td>Good: routers share the work</td></tr>
+          <tr><td><b>Network size</b></td><td>Small and stable; tightly controlled paths (more predictable, does not accept routes from other routers)</td><td>Large, growing or must survive failures</td></tr>
+        </table>
+        <p style="margin-top:.5rem"><b>Convergence</b> = the time for all routers to agree on the routes again after a change. While they converge, tables disagree, so packets can be <b>lost or loop</b>.</p>
+        <p class="slides">Lesson slides: <a href="../a2-3-4-static-dynamic-routing/">A2.3.4 Who writes the map</a></p>
+      </div>
+      <p class="lead">Four quick checks, then two written answers.</p>
+      <div id="mcq4"></div>
+      <div id="written4"></div>
+    </div>
+  </section>
+
+  <!-- ================= PART 5 ================= -->
+  <section>
+    <h2><span class="n">Part 5 · A2.4.1</span>Firewalls</h2>
+    <div class="teach">
+      <h3>A checkpoint at the edge</h3>
+      <p>A <b>firewall</b> inspects every packet going in or out and applies <b>rules</b> to allow or block it. <b>Hardware</b> firewalls sit at the network boundary and protect the whole network; <b>software</b> firewalls protect one device; <b>next-generation</b> firewalls combine every technique below plus intrusion prevention.</p>
+      <table class="dt">
+        <tr><th>Technique</th><th>Looks at</th><th>Strength</th><th>Limitation</th></tr>
+        <tr><td><b>Packet filtering</b></td><td>The header only: IP addresses, port, protocol; each packet on its own</td><td>Fast, little processing</td><td>Cannot tell good from bad on an allowed port; no memory of connections</td></tr>
+        <tr><td><b>Stateful inspection</b></td><td>Header plus connection state: is this part of a conversation started inside?</td><td>Blocks packets that do not belong to a real session</td><td>Still does not read the payload</td></tr>
+        <tr><td><b>Deep packet inspection</b></td><td>Everything, including the payload</td><td>Spots known malware and blocked apps inside allowed traffic</td><td>Slow, costly; cannot read encrypted (HTTPS) payloads without decrypting (privacy)</td></tr>
+      </table>
+      <div class="twocol">
+        <div><h4>The rules</h4><p><b>Whitelist:</b> only listed traffic allowed, everything else blocked (default deny: more secure, less flexible). <b>Blacklist:</b> listed traffic blocked, everything else allowed (only stops known threats). Rules are checked <b>top to bottom; the first match decides</b>; the last rule is usually "block everything else".</p></div>
+        <div><h4>NAT as security</h4><p>An unsolicited packet from outside has <b>no NAT table entry</b>, so it is dropped; the internet cannot see the inside addresses. But NAT <b>never inspects traffic</b>: malware inside can still connect out, and an attack inside a reply someone asked for passes straight through.</p></div>
+      </div>
+      <table class="dt">
+        <tr><th>Threat</th><th>Can a firewall stop it?</th></tr>
+        <tr><td>Port scan / direct attack from outside</td><td><b>Yes</b>: unrequested inbound connections are dropped</td></tr>
+        <tr><td>Traffic from a known botnet address</td><td><b>Yes</b>: blacklist rule</td></tr>
+        <tr><td>Virus inside a download</td><td><b>Partly</b>: DPI catches known malware only</td></tr>
+        <tr><td>Phishing email asking for a password</td><td><b>No</b>: ordinary email on an allowed port</td></tr>
+        <tr><td>Insider copying data to a USB stick</td><td><b>No</b>: no packet crosses the firewall</td></tr>
+        <tr><td>Zero-day flaw in the firewall itself</td><td><b>No</b>: the checkpoint becomes the way in</td></tr>
+      </table>
+      <p class="trap" style="margin-top:.5rem"><b>"Discuss the effectiveness"</b> = what it does well (two developed points), what it misses (two developed points), then a judgment: essential against known outside threats, not enough alone (defense in depth).</p>
+      <p class="slides">Lesson slides: <a href="../a2-4-1-firewalls-encryption/">A2.4.1 + A2.4.4 Checkpoint and padlock</a></p>
+    </div>
+    <p class="lead">Five quick checks, then two written answers.</p>
+    <div id="mcq5"></div>
+    <div id="written5"></div>
+  </section>
+
+  <!-- ================= PART 6 (HL) ================= -->
+  <section>
+    <h2><span class="n">Part 6 · A2.4.2</span>Network vulnerabilities <span class="hltag">HL ONLY</span></h2>
+    <p class="slnote lead">You chose SL, so this part is hidden.</p>
+    <div class="hlonly">
+      <div class="teach">
+        <h3>Ten ways in</h3>
+        <p>A <b>vulnerability</b> is a weakness in hardware, software, configuration or human behavior that an attacker can <b>exploit</b>. Every attack damages <b>C</b>onfidentiality (who can read), <b>I</b>ntegrity (who can change) or <b>A</b>vailability (does it work).</p>
+        <table class="dt">
+          <tr><th>Vulnerability</th><th>What it is, how it is exploited</th><th>Damages</th></tr>
+          <tr><td><b>DDoS</b></td><td>A <b>botnet</b> of thousands of infected devices floods a server so real users get no service. Blocking one address does not help: the traffic comes from many.</td><td><span class="cia">A</span></td></tr>
+          <tr><td><b>Insecure protocols</b></td><td>Telnet, FTP, HTTP send data, including passwords, as plain text</td><td><span class="cia">C</span><span class="cia">I</span></td></tr>
+          <tr><td><b>Man-in-the-middle</b></td><td>The attacker secretly sits between two devices (e.g. a fake "Cafe_Free_WiFi" hotspot), relaying, reading and changing traffic</td><td><span class="cia">C</span><span class="cia">I</span></td></tr>
+          <tr><td><b>Phishing</b></td><td>A fake message from someone trusted tricks a person into giving details or opening malware (social engineering)</td><td><span class="cia">C</span></td></tr>
+          <tr><td><b>Weak authentication</b></td><td>Guessable, reused or default passwords, no second factor; exploited by brute force, dictionary attacks, credential stuffing</td><td><span class="cia">C</span></td></tr>
+          <tr><td><b>Malware</b></td><td>Virus (needs a person to run it), worm (spreads by itself), trojan (pretends to be useful), ransomware (encrypts files for payment), spyware (records you)</td><td><span class="cia">C</span><span class="cia">I</span><span class="cia">A</span></td></tr>
+          <tr><td><b>Unpatched software</b></td><td>A known flaw with a fix available, left open because the update was not installed (WannaCry, 2017)</td><td><span class="cia">C</span><span class="cia">I</span><span class="cia">A</span></td></tr>
+          <tr><td><b>Zero-day exploit</b></td><td>An attack on a flaw the developer does not know about, so <b>no patch exists</b></td><td><span class="cia">C</span><span class="cia">I</span><span class="cia">A</span></td></tr>
+          <tr><td><b>SQL injection</b></td><td>SQL typed into an input (e.g. <code>' OR '1'='1</code>) changes the meaning of the program's query, so the database reveals, changes or deletes data</td><td><span class="cia">C</span><span class="cia">I</span></td></tr>
+          <tr><td><b>Cross-site scripting</b></td><td>A script posted into a page (a comment) runs in every visitor's browser, e.g. to steal session cookies</td><td><span class="cia">C</span><span class="cia">I</span></td></tr>
+        </table>
+        <p class="trap" style="margin-top:.5rem"><b>Naming is not describing.</b> A [3] "describe" needs what it is, how it is exploited, and what it damages, in the question's context.</p>
+        <p class="slides">Lesson slides: <a href="../a2-4-2-network-vulnerabilities/">A2.4.2 Ten ways in</a></p>
+      </div>
+      <p class="lead">Five quick checks, then two written answers.</p>
+      <div id="mcq6"></div>
+      <div id="written6"></div>
+    </div>
+  </section>
+
+  <!-- ================= PART 7 (HL) ================= -->
+  <section>
+    <h2><span class="n">Part 7 · A2.4.3</span>Network countermeasures <span class="hltag">HL ONLY</span></h2>
+    <p class="slnote lead">You chose SL, so this part is hidden.</p>
+    <div class="hlonly">
+      <div class="teach">
+        <h3>Layers of defense</h3>
+        <p><b>Defense in depth:</b> several layers, so if one fails the next still stops the attack. For each countermeasure, know what it protects against <i>and what it does not</i>.</p>
+        <table class="dt">
+          <tr><th>Vulnerability</th><th>Main countermeasures</th></tr>
+          <tr><td>DDoS</td><td>DDoS mitigation: rate limiting, traffic scrubbing, load balancing, CDN, cloud protection; IPS</td></tr>
+          <tr><td>Insecure protocols, MitM</td><td>Encrypted protocols (HTTPS, SSH, SFTP), SSL/TLS certificates, VPN, WPA3, rogue access point detection</td></tr>
+          <tr><td>Phishing</td><td>Email filtering, employee training (simulated phishing), MFA</td></tr>
+          <tr><td>Weak authentication</td><td>Complex password policy (length, no leaked passwords, lockout), MFA</td></tr>
+          <tr><td>Malware, unpatched software</td><td>Software updates (patch management), email attachment sandboxing, IDS/IPS, vulnerability scanning</td></tr>
+          <tr><td>Zero-day</td><td>Anomaly-based IDS/IPS, security testing, segmentation to limit damage</td></tr>
+          <tr><td>SQL injection, XSS</td><td>Input validation (whitelisting, on the server), prepared statements; Content Security Policy for XSS</td></tr>
+        </table>
+        <div class="twocol">
+          <div><h4>TLS vs VPN</h4><p><b>TLS:</b> one browser-to-website connection, and proof of the site's identity. <b>VPN:</b> an encrypted tunnel for <b>all</b> traffic between a device and one network, giving access to its internal resources.</p></div>
+          <div><h4>IDS vs IPS</h4><p><b>IDS</b> monitors and <b>alerts</b>; a person must act. <b>IPS</b> monitors and <b>blocks automatically</b>, so a false positive blocks real users. Signature-based: accurate, misses new attacks. Anomaly-based: catches new ones, more false positives.</p></div>
+          <div><h4>MFA</h4><p>Two or more <b>different kinds</b> of proof: something you know, have, are. A stolen password alone no longer logs in. Password + PIN is <b>not</b> MFA.</p></div>
+          <div><h4>Input validation and CSP</h4><p><b>Validation:</b> the server rejects input that does not match the expected pattern before using it. <b>CSP:</b> an HTTP header telling the browser which sources may load scripts; injected scripts are refused.</p></div>
+          <div><h4>MAC filtering</h4><p>The access point allows (whitelist) or blocks (blacklist) device MAC addresses. Limit: <b>MAC spoofing</b>, and every new device must be added by hand. An extra layer, never the main one.</p></div>
+          <div><h4>Testing</h4><p><b>Vulnerability scan:</b> automated search for known flaws. <b>Penetration test:</b> authorized people actually try to break in. Test regularly: new flaws appear and the network changes.</p></div>
+        </div>
+        <p class="slides">Lesson slides: <a href="../a2-4-3-network-countermeasures/">A2.4.3 Layers of defense</a></p>
+      </div>
+      <p class="lead">Five quick checks, then two written answers.</p>
+      <div id="mcq7"></div>
+      <div id="written7"></div>
+    </div>
+  </section>
+
+  <!-- ================= PART 8 ================= -->
+  <section>
+    <h2><span class="n">Part 8 · A2.4.4</span>Encryption and digital certificates</h2>
+    <div class="teach">
+      <h3>The padlock</h3>
+      <p>Encryption uses an <b>algorithm</b> and a <b>key</b> to turn readable <b>plaintext</b> into <b>ciphertext</b>; only someone with the right key can turn it back. It gives confidentiality, and (with signatures) integrity and authenticity.</p>
+      <table class="dt">
+        <tr><th></th><th>Symmetric</th><th>Asymmetric (public key)</th></tr>
+        <tr><td><b>Keys</b></td><td>One shared secret key encrypts and decrypts</td><td>A pair: <b>public</b> (shared with anyone) and <b>private</b> (never shared)</td></tr>
+        <tr><td><b>Speed</b></td><td>Very fast: whole disks, video, Wi-Fi</td><td>Much slower</td></tr>
+        <tr><td><b>Problem</b></td><td><b>Key distribution:</b> both sides need the key first; send it and it can be intercepted. Keys grow fast: n(n−1)/2 pairs</td><td>Solves key distribution, but too slow for bulk data</td></tr>
+        <tr><td><b>Example</b></td><td>AES (128/256-bit)</td><td>RSA</td></tr>
+        <tr><td><b>Used for</b></td><td>The bulk of the data</td><td>Key exchange, digital signatures, certificates</td></tr>
+      </table>
+      <div class="twocol">
+        <div><h4>Which key?</h4><p>To send Alice a secret: encrypt with <b>Alice's public key</b>; only <b>her private key</b> decrypts. To sign: Alice uses <b>her private key</b>; anyone checks with <b>her public key</b>.</p></div>
+        <div><h4>HTTPS uses both</h4><p>1. The server sends its <b>certificate</b>; the browser checks it. 2. <b>Asymmetric</b> encryption sets up a shared secret. 3. Both turn it into session keys and use fast <b>symmetric</b> encryption for everything else.</p></div>
+        <div><h4>Digital certificate</h4><p>Binds a website's <b>public key</b> to its <b>domain name</b>, signed by a trusted <b>Certificate Authority</b>. The browser checks: signed by a CA it trusts? not expired? domain matches? Any fail: a warning. Stops an attacker in the middle handing you their own key.</p></div>
+        <div><h4>Key management</h4><p>Generation (random, long), storage (locked away, not beside the data), distribution (secure channels), rotation (replace regularly; certificates expire), revocation (cancel compromised certificates at once), destruction. Encryption is only as strong as its key management.</p></div>
+      </div>
+      <p class="slides">Lesson slides: <a href="../a2-4-1-firewalls-encryption/">A2.4.1 + A2.4.4 Checkpoint and padlock</a></p>
+    </div>
+    <p class="lead">Five quick checks, then two written answers.</p>
+    <div id="mcq8"></div>
+    <div id="written8"></div>
+  </section>
+
+  <!-- ================= PART 9 ================= -->
+  <section>
+    <h2><span class="n">Part 9 · Mini test</span>Scenario: Harbor City Library</h2>
+    <div class="teach scen">
+      <p>Harbor City Library has a main building and a new branch 3 km away. It has:</p>
+      <ul>
+        <li><b>35 staff PCs</b> across both buildings, and <b>20 public PCs</b> that members book by the hour.</li>
+        <li><b>Free visitor Wi-Fi</b> in both buildings.</li>
+        <li>An <b>online member portal</b> on a server in the main building, where members log in to renew books and pay fines by card.</li>
+        <li>One public IP address from the ISP for each building. Every device inside uses a private address.</li>
+        <li>A hardware <b>firewall</b> between each building's network and the internet.</li>
+      </ul>
+      <p>The city plans to open three more branches over the next two years.</p>
+    </div>
+    <p class="lead">Set the timer going and stop at about <b>21 minutes (SL, 16 marks)</b> or <b>32 minutes (HL, 25 marks)</b>: about 1.3 minutes per mark. No looking back at the cards.</p>
+    <div id="scen"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">Your diagnosis</span>What to go back to before Tuesday</h2>
+    <p class="lead">Built from the page's checks and the marks you gave yourself. Anything under 60% is the card to read again.</p>
+    <div id="diag"></div>
+    <div class="handin">
+      <p><b>Finished? Hand in.</b> When you have done every part for your level, save the page as a PDF and upload it to the Classroom assignment <b>"A2.3–A2.4 Review Workbench"</b> before the start of Tuesday's lesson.</p>
+      <div class="row"><button class="submit" id="handinpdf">Print / save as PDF</button></div>
+    </div>
+    <div class="howto" style="margin-top:1rem">
+      <p><b>Before Tuesday's test:</b></p>
+      <ol>
+        <li>Reread the card for any part under 60%, then redo its quick questions in your head.</li>
+        <li>Learn the command terms: <b>state/identify</b> = a short fact; <b>outline</b> = a point plus a little development; <b>describe</b> = a detailed account; <b>explain</b> = what happens <i>and why</i> ("so", "because"); <b>distinguish</b> = the difference, both sides; <b>compare</b> = factor by factor, both sides in every sentence; <b>discuss</b> = both sides, then a judgment; <b>justify</b> = a choice plus reasons tied to the scenario.</li>
+        <li>For every countermeasure, know what it does <i>not</i> protect against. For every vulnerability, know what it damages: C, I or A.</li>
+        <li>In scenario questions, name the scenario in your answer. Generic answers lose the last mark.</li>
+      </ol>
+    </div>
+    <p class="foot">Nothing you type here leaves your laptop; it is saved in this browser only. If the page is reloaded your answers are still here. "Start over" wipes them.</p>
+  </section>
+
+</div>
+<script>
+/* ---------- Quick questions (auto-marked) ---------- */
+const MCQ1 = [
+  {t:"IP addressing", q:"Why was IPv6 introduced?", o:["To make addresses easier to remember","IPv4 was running out of addresses","To encrypt all internet traffic","To replace MAC addresses"], a:1, why:"About 4.3 billion IPv4 addresses for 8 billion people and many more devices. Address space is the reason to write."},
+  {t:"IP addressing", q:"Which of these is a private IP address?", o:["8.8.8.8","151.101.0.81","192.168.1.10","81.2.69.160"], a:2, why:"192.168.x.x is a private range (so are 10.x.x.x and 172.16–31.x.x). It is not routable on the internet."},
+  {t:"IP addressing", q:"Which device should have a static IP address?", o:["A student's phone","The school's web server","A visitor's laptop","A games console at home"], a:1, why:"Others must always find the web server at the same address. Phones and laptops get dynamic addresses from DHCP."},
+  {t:"IP addressing", q:"What is NAT's main job on a home router?", o:["Inspecting every packet for malware","Letting many devices with private addresses share one public address","Giving each device a public address","Encrypting traffic to the ISP"], a:1, why:"NAT translates private addresses to the router's public address and back. Hiding the inside is a side effect: NAT is not a firewall."}
+];
+const MCQ2 = [
+  {t:"Media", q:"A network runs along a factory floor beside heavy electric motors. Which medium, and which factor decides it?", o:["Wireless: mobility","Twisted pair: cost","Fiber optic: interference","Twisted pair: installation"], a:2, why:"Light is not affected by electromagnetic interference; copper and radio are."},
+  {t:"Media", q:"About how far can a twisted pair cable run before a switch or repeater is needed?", o:["10 m","100 m","2 km","Tens of km"], a:1, why:"About 100 m. Beyond that attenuation is too high. Fiber runs for tens of km."},
+  {t:"Media", q:"What is attenuation?", o:["An outside signal disrupting the data","The signal weakening as it travels along the medium","The most data a link can carry","The data that actually gets through"], a:1, why:"Attenuation is weakening over distance. Interference is an outside signal; bandwidth is capacity; throughput is what gets through."},
+  {t:"Media", q:"Which medium is least secure unless its data is encrypted?", o:["Fiber optic","Twisted pair","Wireless","They are all equally secure"], a:2, why:"Wireless broadcasts into the air, so anyone in range can capture it. A cable must be physically reached; fiber is hard to tap unnoticed."}
+];
+const MCQ3 = [
+  {t:"Packet switching", q:"The packets of a message arrive in the order 3, 1, 4, 2. What lets the destination rebuild the message?", o:["The source address","The sequence number","The error check","The router's MAC address"], a:1, why:"Packets can take different routes and arrive out of order; the sequence numbers put them back in order."},
+  {t:"Packet switching", q:"Packet 3 is corrupted on the way. What happens?", o:["The whole message is sent again","The error check detects it and only packet 3 is resent","The router repairs it","It is ignored"], a:1, why:"Only the damaged packet is resent: one reason packets are kept small."},
+  {t:"Packet switching", q:"Which device decides the route each packet takes between networks?", o:["A switch, using MAC addresses","A router, using IP addresses and a routing table","The receiving computer","The DHCP server"], a:1, why:"A switch works inside one LAN by MAC address. Routing between networks is the router's job."},
+  {t:"Packet switching", q:"Why does packet switching use network links more efficiently than circuit switching?", o:["Its cables are faster","No path is reserved: packets from many users share the same links","Every packet takes the same route","Packets have no headers"], a:1, why:"A reserved circuit sits idle during silences. Shared links are used whenever anyone has data to send. Not 'faster cables'."}
+];
+const MCQ4 = [
+  {t:"Routing", hl:1, q:"What is the key difference between static and dynamic routing?", o:["Static routing has no routing table","Who fills in the routing table, and whether it updates by itself","Dynamic routing does not use IP addresses","Static routing only works on wireless networks"], a:1, why:"Both use a routing table. Static: typed by an administrator, fixed. Dynamic: built and updated by the routers."},
+  {t:"Routing", hl:1, q:"With static routing, a link on the route to LAN B fails. What happens to packets for LAN B?", o:["They are rerouted automatically","They keep being sent to the broken link until an administrator edits the table","The routers converge in a few seconds","They are sent to the default route"], a:1, why:"Static routes do not adapt. The outage lasts until a person fixes the table."},
+  {t:"Routing", hl:1, q:"What is convergence?", o:["Two networks being joined","The time for all routers to agree on the routes again after a change","Encrypting routing messages","Packets reaching the same destination"], a:1, why:"While routers converge their tables disagree, so packets can be lost or go in circles."},
+  {t:"Routing", hl:1, q:"A university campus has hundreds of devices and keeps adding departments. Which routing fits best?", o:["Static: it is predictable","Dynamic: it scales and learns new networks automatically","Static: it uses fewer resources","No routing is needed"], a:1, why:"Scalability and maintenance: typing routes by hand on a large, growing network means more work and more mistakes."}
+];
+const MCQ5 = [
+  {t:"Firewalls", q:"What does a packet-filtering firewall examine?", o:["The payload of every packet","Only the header: IP addresses, port and protocol","The user's password","Whether the website's certificate is valid"], a:1, why:"Header only, each packet on its own. Fast, but it cannot tell good from bad traffic on an allowed port."},
+  {t:"Firewalls", q:"Why is a whitelist policy more secure than a blacklist?", o:["It is faster","It blocks everything not on the list, so a brand-new threat is blocked by default","It needs no rules","It inspects the payload"], a:1, why:"Default deny. A blacklist only stops threats someone already knows about. The cost: legitimate traffic nobody added is blocked too."},
+  {t:"Firewalls", q:"Rule 1: allow TCP 443 to the web server. Rule 2: block everything from 81.2.69.160. Rule 3: block everything else. A packet from 81.2.69.160 to the web server on port 443 arrives. What happens?", o:["Blocked by rule 2","Allowed by rule 1","Blocked by rule 3","Checked by all three rules, then blocked"], a:1, why:"Rules are checked top to bottom and the first match decides. Rule 1 matches first, so the packet is allowed. Order matters."},
+  {t:"Firewalls", q:"Which threat can a firewall NOT stop?", o:["A port scan from outside","Traffic from a known botnet address","A phishing email that tricks a teacher into typing their password","Unrequested inbound connections"], a:2, why:"Phishing email arrives on an allowed port; the firewall cannot see deception. Insiders and zero-days also get past."},
+  {t:"Firewalls", q:"Why is NAT not a firewall?", o:["It never inspects traffic, so malware inside can still connect out","It only works with IPv6","It blocks all inbound traffic","It encrypts every packet"], a:0, why:"NAT drops unsolicited inbound packets because it has no table entry for them, but it never inspects anything. NAT plus a firewall is stronger than either."}
+];
+const MCQ6 = [
+  {t:"Vulnerabilities", hl:1, q:"\"invoice.pdf.exe\" arrives by email and pretends to be a document. Which type of malware?", o:["Worm","Trojan","Spyware","Zero-day"], a:1, why:"A trojan pretends to be something useful. It is a program, not a PDF."},
+  {t:"Vulnerabilities", hl:1, q:"Malware spreads from one laptop to every computer on the school network in an hour, with nobody clicking anything. Which type?", o:["Virus","Worm","Trojan","Phishing"], a:1, why:"A worm spreads across the network by itself. A virus needs a person to run the infected file."},
+  {t:"Vulnerabilities", hl:1, q:"Why does blocking the IP address of one attacking device not stop a DDoS attack?", o:["IP addresses cannot be blocked","The traffic comes from thousands of devices in a botnet","The attacker changes the server's address","DDoS uses encrypted packets"], a:1, why:"Distributed = from many sources. Block one and thousands remain."},
+  {t:"Vulnerabilities", hl:1, q:"Attackers use a browser flaw that the developer does not know about. No update exists. This is…", o:["unpatched software","a zero-day exploit","weak authentication","cross-site scripting"], a:1, why:"Zero-day: no fix exists yet. Unpatched: a fix exists but was not installed."},
+  {t:"Vulnerabilities", hl:1, q:"A forum comment hides a script that steals the session cookie of everyone who opens the thread. Which vulnerability?", o:["SQL injection","Cross-site scripting (XSS)","Man-in-the-middle","DDoS"], a:1, why:"XSS runs code in other users' browsers. SQL injection attacks the database on the server."}
+];
+const MCQ7 = [
+  {t:"Countermeasures", hl:1, q:"A website asks for a password and then a PIN. Is this multi-factor authentication?", o:["Yes: two things are checked","No: both are something you know","Yes, if the PIN is 6 digits","No: MFA needs three factors"], a:1, why:"MFA needs factors of different kinds: know, have, are."},
+  {t:"Countermeasures", hl:1, q:"What is the difference between an IDS and an IPS?", o:["An IDS encrypts traffic; an IPS does not","An IDS alerts an administrator; an IPS blocks traffic automatically","An IPS only works on wireless networks","There is no difference"], a:1, why:"IDS = security camera, IPS = security guard. An IPS false positive blocks real users."},
+  {t:"Countermeasures", hl:1, q:"A teacher at an airport café needs the school's grading system, which is not on the internet at all. What does she need?", o:["A TLS certificate","A VPN","MAC filtering","An IDS"], a:1, why:"A VPN tunnel puts her laptop 'inside' the school network. TLS protects one connection to a website on the internet; it cannot reach an internal-only server."},
+  {t:"Countermeasures", hl:1, q:"Which countermeasure tells the browser which sources may load scripts, as a second layer against XSS?", o:["Content Security Policy","Rate limiting","WPA3","Account lockout"], a:0, why:"CSP is an HTTP header; injected scripts from anywhere else are refused. Input validation is the first layer."},
+  {t:"Countermeasures", hl:1, q:"What is the main limitation of a MAC address whitelist on Wi-Fi?", o:["It blocks all devices","An attacker can copy (spoof) the MAC address of an allowed device","It slows the network down","It only works with fiber"], a:1, why:"MAC addresses can be seen in the air and spoofed. Also, every new device must be added by hand."}
+];
+const MCQ8 = [
+  {t:"Encryption", q:"Bob wants to send Alice a message only she can read. Which key does he encrypt it with?", o:["Bob's private key","Bob's public key","Alice's public key","Alice's private key"], a:2, why:"Encrypt with the recipient's public key; only her private key can decrypt it."},
+  {t:"Encryption", q:"Alice signs a document. Which key does a teacher use to check the signature?", o:["Alice's private key","Alice's public key","The teacher's private key","A shared symmetric key"], a:1, why:"Signed with Alice's private key, checked with her public key: only Alice could have signed it, and nothing changed since."},
+  {t:"Encryption", q:"Why does HTTPS use symmetric encryption for the page, the login and everything else?", o:["It needs no key","It is much faster than asymmetric encryption","It is the only kind browsers support","It does not need a certificate"], a:1, why:"Asymmetric sets up a shared secret; fast symmetric encryption then protects the bulk of the data."},
+  {t:"Encryption", q:"What does a digital certificate bind together?", o:["A user's password and username","A website's public key and its domain name, signed by a Certificate Authority","A device's MAC and IP addresses","A symmetric key and a private key"], a:1, why:"It proves that this public key belongs to this website, so an attacker in the middle cannot hand you their own key."},
+  {t:"Encryption", q:"A class of 20 wants every pair of students to have its own symmetric key. How many keys is that?", o:["20","40","190","400"], a:2, why:"20 × 19 ÷ 2 = 190, and each must be delivered secretly: the key distribution problem."}
+];
+
+/* ---------- Written items (self-marked) ---------- */
+const WRITTEN1 = [
+  {t:"IP addressing", id:"w1a", marks:2, q:"<b>Outline</b> the difference between a public IP address and a private IP address. [2]",
+   ms:["A public address is unique across the whole internet / assigned by the ISP / reachable from anywhere on the internet;","a private address is used only inside a local network and is not routable on the internet, so the same addresses are reused in many networks;"],
+   full:"A public IP address is unique across the whole internet and is assigned by the ISP, so it can be reached from anywhere, whereas a private address is used only inside a local network and is not routed on the internet, so the same private addresses can be reused in millions of homes.",
+   note:"Both sides needed. 'Private is more secure' scores nothing on its own.", src:"A2.3.1 practice"},
+  {t:"IP addressing", id:"w1b", marks:4, q:"A school's web server has a static IP address, while student laptops get dynamic IP addresses. <b>Explain</b> why each type of addressing is used for each device. [4]",
+   ms:["Static: the address is set by hand and never changes;","so browsers / DNS records can always find the web server at the same address;","dynamic: addresses are lent automatically by a DHCP server from a pool;","so hundreds of laptops can join without anyone typing addresses by hand, no two devices get the same address, and addresses are reused when laptops leave;"],
+   full:"The web server is given a static address, typed in by hand, so that it never changes and the school's DNS record always points browsers to the right place. Student laptops get dynamic addresses from the DHCP server, which lends each laptop a free address from a pool when it joins. This means nobody has to configure hundreds of laptops by hand, two laptops never clash, and addresses are reused when students leave.",
+   note:"Two marks per device: what the addressing does, then why it suits that device.", src:"A2.3.1 practice"}
+];
+const WRITTEN2 = [
+  {t:"Media", id:"w2a", marks:4, q:"<b>Compare</b> fiber optic and wireless transmission with reference to bandwidth and security. [4]",
+   ms:["Bandwidth: fiber optic has very high bandwidth, while wireless bandwidth is lower and varies (with distance, obstacles, number of users);","so fiber can carry far more data / is better for heavy traffic;","Security: fiber is hard to tap without being noticed (the attacker must physically reach the cable), while wireless broadcasts through the air, so anyone in range can intercept it;","so wireless needs strong encryption (e.g. WPA3) to match fiber;"],
+   full:"Bandwidth: fiber optic carries data as pulses of light and has very high bandwidth, while wireless has lower bandwidth that varies with distance, walls and the number of users, so fiber can carry much more data reliably. Security: an attacker has to physically reach a fiber cable and is hard to tap unnoticed, while wireless broadcasts radio waves through the air where anyone in range can capture them, so wireless needs strong encryption to be as secure.",
+   note:"One factor at a time, both media in every sentence, with the reason. Describing each medium separately caps at 1.", src:"A2.3.2 exit ticket"},
+  {t:"Media", id:"w2b", marks:3, q:"A computer lab has 30 desktop PCs that never move. <b>Justify</b> using twisted pair cable rather than fiber optic. [3]",
+   ms:["Twisted pair is much cheaper (cable and network cards) / simpler to install;","the runs inside one lab are short, well under 100 m, so twisted pair's range and attenuation are not a problem;","its bandwidth is enough for desktop use / it gives a steady, reliable wired connection; fiber's extra performance is not needed;"],
+   full:"Twisted pair is the better choice because it is much cheaper than fiber and simple to install, which matters for 30 PCs. The cable runs inside one lab are well under 100 m, so twisted pair's higher attenuation does not matter, and its bandwidth is easily enough for desktop work. Fiber's very high bandwidth and long range would cost a lot more for no real benefit here.",
+   note:"'Justify' = the choice and reasons tied to the lab: cost, short distance, enough bandwidth.", src:"A2.3.2 practice"}
+];
+const WRITTEN3 = [
+  {t:"Packet switching", id:"w3a", marks:2, q:"<b>Explain</b> why each packet needs a sequence number in its header. [2]",
+   ms:["Packets are routed independently, so they can take different routes and arrive out of order;","the destination uses the sequence numbers to put the packets back in the right order / to detect a missing packet and request it again;"],
+   full:"Each packet is routed on its own, so packets of the same message can take different routes and arrive out of order. The destination uses the sequence numbers to reassemble them in the right order, and to spot a missing number so that packet can be requested again.",
+   note:"The 'because' is the out-of-order arrival. 'To put them in order' alone is 1 mark.", src:"A2.3.3 exit ticket"},
+  {t:"Packet switching", id:"w3b", marks:4, q:"<b>Describe</b> how a message is sent from one computer to another using packet switching. [4]",
+   ms:["The message is split / segmented into small packets;","each packet is given a header with the source and destination IP addresses, a sequence number and an error check;","each packet is routed independently by routers, so packets may take different routes;","at the destination the packets are reassembled using the sequence numbers;","damaged or lost packets are detected (error check) and resent;","[4 max]"],
+   full:"The message is first split into small packets. Each packet gets a header containing the source and destination IP addresses, a sequence number and an error check. Routers forward each packet on its own, choosing the next hop for each, so packets can take different routes. At the destination the packets are put back in order using their sequence numbers, and any packet that fails its error check or is missing is requested again.",
+   note:"Describe the steps in order: split, header, independent routes, reassemble, resend.", src:"A2.3.3 practice"}
+];
+const WRITTEN4 = [
+  {t:"Routing", hl:1, id:"w4a", marks:3, q:"<b>Distinguish</b> between static routing and dynamic routing, referring to one advantage and one disadvantage of static routing. [3]",
+   ms:["In static routing an administrator enters routes into the routing table by hand, whereas in dynamic routing routers build and update their tables automatically by exchanging routing information with their neighbors;","advantage of static: predictable / uses very few router resources (no routing messages or calculations) / simple on a small network / does not accept routes from other routers;","disadvantage of static: does not adapt to failures (packets keep going to a broken link until someone edits the table) / lots of manual work / does not scale;"],
+   full:"In static routing an administrator types every route into each router's table by hand and it never changes by itself, whereas in dynamic routing the routers share routes with their neighbors and build and update their own tables. An advantage of static routing is that it uses almost no router resources, because routers send no routing messages. A disadvantage is that it does not adapt: if a link fails, packets keep going to it until a person edits the table.",
+   note:"Both sides of the distinction for the first mark. Never write that static routing has no routing table.", src:"A2.3.4 exit ticket"},
+  {t:"Routing", hl:1, id:"w4b", marks:3, q:"<b>Explain</b> why packets may be lost during convergence after a link fails. [3]",
+   ms:["When the link fails, some routers learn about it before others / routing updates take time to spread;","so for a while the routing tables disagree / some routers still send packets towards the failed link;","packets can be dropped, or loop between routers until they expire, until all routers agree on the new path (converged);"],
+   full:"After the link fails, the routers next to it notice first, and the news spreads to the other routers through routing messages, which takes time. Until then the routers' tables disagree, so some routers still forward packets towards the broken link, where they are dropped, and others may send packets back and forth in a loop. Once all routers agree on the new path, packets are delivered again.",
+   note:"The key idea: tables disagree for a while. Then the consequence for packets.", src:"A2.3.4 exit ticket"}
+];
+const WRITTEN5 = [
+  {t:"Firewalls", id:"w5a", marks:3, q:"<b>Explain</b> one limitation of firewalls in providing complete security. [3]",
+   ms:["Identifies a limitation, e.g. a firewall cannot stop phishing / insider threats / zero-days / malware in encrypted traffic;","explains why: e.g. phishing email arrives as normal traffic on an allowed port, and the firewall cannot see deception / an insider's actions never cross the firewall / encrypted payloads cannot be read without decryption;","consequence: so other layers are still needed, e.g. staff training, MFA, access controls (defense in depth);"],
+   full:"A firewall cannot stop phishing. A phishing email arrives as ordinary email on a port the firewall must allow, and the firewall only checks packets against its rules; it cannot tell that the message is a trick. If a member of staff then types their password into a fake site, the attacker has it, so the organization still needs staff training and MFA as extra layers.",
+   note:"Limitation, why the firewall cannot see it, consequence. One limitation done well beats three listed.", src:"A2.4.1 exit ticket"},
+  {t:"Firewalls", id:"w5b", marks:3, q:"<b>Explain</b> why a whitelist firewall policy is more secure than a blacklist policy. [3]",
+   ms:["A whitelist allows only traffic on the list and blocks everything else (default deny);","a blacklist blocks only traffic on the list and allows everything else;","so a new / unknown threat is blocked by a whitelist because it is not on the allowed list, while a blacklist only stops threats someone has already identified and listed;"],
+   full:"A whitelist allows only the traffic on its list and blocks everything else, whereas a blacklist blocks the traffic on its list and allows everything else. So a brand-new attack is blocked by a whitelist automatically, because nobody has allowed it, but it gets through a blacklist until someone discovers it and adds it to the list.",
+   note:"Define both, then the 'so': unknown threats. You can add the cost (less flexible) but it is not needed for 3.", src:"A2.4.1 practice"}
+];
+const WRITTEN6 = [
+  {t:"Vulnerabilities", hl:1, id:"w6a", marks:3, q:"<b>Describe</b> how a man-in-the-middle attack could happen on a public Wi-Fi network. [3]",
+   ms:["The attacker sets up a fake hotspot with a trusted-looking name (e.g. 'Cafe_Free_WiFi') / joins a poorly secured public network;","victims connect, so their traffic passes through the attacker's device, which relays it between the victim and the real website without them noticing;","the attacker can read (e.g. passwords on HTTP sites) and change the data in transit, damaging confidentiality and integrity;"],
+   full:"An attacker in a café sets up a hotspot called 'Cafe_Free_WiFi'. Customers join it thinking it is the café's network, so all their traffic now passes through the attacker's laptop, which quietly passes it on to the real websites. If a customer logs in to a site that uses HTTP, the attacker reads the password in plain text, and can even change data such as a payment amount on the way through.",
+   note:"What it is, how it is exploited, what it damages, in the Wi-Fi context.", src:"A2.4.2 exit ticket"},
+  {t:"Vulnerabilities", hl:1, id:"w6b", marks:3, q:"<b>Describe</b> how SQL injection could affect an online shop. [3]",
+   ms:["The attacker types SQL code into an input such as the search box or login form;","the shop builds its database query by joining that input into the query text, so the code changes what the query does;","the attacker can then read every customer's details / change or delete data / log in without a password, breaking confidentiality (and integrity);"],
+   full:"The attacker types SQL code such as ' OR '1'='1 into the shop's search box. The shop builds its query by pasting what was typed straight into the SQL, so the input changes the meaning of the query and the condition is always true. The database then returns every customer's name and address, breaking confidentiality.",
+   note:"'Hackers attack the database and steal data' is 1 mark at most: it never says how.", src:"A2.4.2 exam technique"}
+];
+const WRITTEN7 = [
+  {t:"Countermeasures", hl:1, id:"w7a", marks:3, q:"<b>Explain</b> how multi-factor authentication strengthens network security. [3]",
+   ms:["MFA adds a layer beyond the password;","the user must give two or more different types of proof: something they know (password), have (phone code, security key) or are (fingerprint);","so if the password is stolen by phishing or a leak, the attacker still cannot log in without the second factor;"],
+   full:"MFA adds a layer beyond the password. The user must give two different types of proof, such as a password they know and a code from a phone they have. So if the password is stolen by phishing or a data leak, the attacker still cannot log in without the second factor.",
+   note:"'MFA makes accounts more secure' restates the question. Mechanism, then the attack it stops.", src:"A2.4.3 exam technique"},
+  {t:"Countermeasures", hl:1, id:"w7b", marks:3, q:"<b>Explain</b> how input validation can protect an online shop against SQL injection. [3]",
+   ms:["Input is checked against what the system expects before it is processed / used in a query;","whitelisting accepts only input matching an expected pattern (e.g. letters and digits only), so characters such as ' and SQL keywords are rejected;","so the attacker's SQL code never reaches the database query / cannot change its meaning; validation must happen on the server (plus prepared statements keep input as data);"],
+   full:"Input validation checks everything a customer types against what the shop expects before it is used. For the search box, a whitelist might accept only letters, digits and spaces, so an input containing a quote mark or SQL code is rejected. The attacker's code therefore never reaches the database query and cannot change what it does. The check has to be on the server, because checks in the browser can be skipped.",
+   note:"What validation is, how it treats the attacker's input, why that stops the attack.", src:"A2.4.3 exit ticket"}
+];
+const WRITTEN8 = [
+  {t:"Encryption", id:"w8a", marks:3, q:"<b>Describe</b> how public and private keys are used in asymmetric encryption. [3]",
+   ms:["Each user has a key pair: a public key shared with anyone and a private key kept secret;","a sender encrypts data with the recipient's public key;","only the recipient's matching private key can decrypt it / (also: a signature made with the private key is checked with the public key);"],
+   full:"Each person has a pair of keys: a public key that they can share with anyone, and a private key that they never share. To send Alice a secret, Bob encrypts it with Alice's public key. Only Alice's private key can decrypt it, so even if the message is intercepted, nobody else can read it.",
+   note:"Name whose key does what. 'Encrypted with the public key, decrypted with the private key' without saying whose is 2 at most.", src:"A2.4.4 exit ticket"},
+  {t:"Encryption", id:"w8b", marks:3, q:"<b>Explain</b> how a digital certificate allows a browser to trust that it is connected to the real bank website. [3]",
+   ms:["The certificate binds the bank's public key to its domain name;","it is issued and signed by a trusted Certificate Authority (CA), which checked the owner's identity, using the CA's private key;","the browser checks the CA's signature with the CA's public key, that the certificate has not expired and that the domain matches, so an attacker cannot pass off their own public key (MitM) without a warning;"],
+   full:"The bank's certificate links its public key to its domain name, and it is signed by a Certificate Authority after the CA has checked who the bank is. The browser verifies the CA's signature using the CA's public key, checks that the certificate has not expired and that the domain matches the one typed. If an attacker in the middle sends their own key, these checks fail and the browser shows a warning.",
+   note:"Three ideas: what it binds, who signs it, what the browser checks.", src:"A2.4.4 practice"}
+];
+
+/* ---------- Mini test (self-marked) ---------- */
+const LEVELS6 = '<table class="levels"><tr><th>Marks</th><th>Level descriptor</th></tr><tr><td>0</td><td>No relevant knowledge.</td></tr><tr><td>1–2</td><td>Identifies some things a firewall does or misses; little or no reference to the library; no conclusion.</td></tr><tr><td>3–4</td><td>Explains strengths and limitations, with some reference to the library; one side may be thin, or the conclusion missing or unsupported.</td></tr><tr><td>5–6</td><td>Balanced discussion: at least two developed strengths and two developed limitations, consistently applied to the library, with a reasoned conclusion.</td></tr></table>';
+const SCEN = [
+  {t:"Mini test", id:"s1", marks:3, q:"The library will connect the main building to the new branch 3 km away by cable. <b>Justify</b> the choice of transmission medium. [3]",
+   ms:["Fiber optic;","range: twisted pair only reaches about 100 m, while fiber runs for tens of km with very low attenuation;","very high bandwidth for all the traffic between the buildings (staff, public PCs, the member portal) / not affected by interference / hard to tap, protecting member data;","[1] for fiber, [2] for reasons; award [0] for the choice alone"],
+   full:"Fiber optic. The branch is 3 km away and twisted pair can only run about 100 m before the signal attenuates too much, while fiber carries light for tens of kilometres with very little attenuation. It also has very high bandwidth, so the staff, the public PCs and the portal traffic between the buildings will not slow each other down.",
+   note:"The deciding factor here is range. A second, different factor gets the last mark.", src:"A2.3.2 mini test"},
+  {t:"Mini test", id:"s2", marks:3, q:"Every device in the main building uses a private address, but the building has one public IP address. <b>Describe</b> how network address translation (NAT) allows a staff PC to load a web page. [3]",
+   ms:["When the PC sends a request, the router replaces the PC's private source address with the building's public address (and a port number);","the router records the translation in its NAT table;","when the reply arrives at the public address, the router looks up the table and forwards it to the PC's private address;"],
+   full:"The staff PC sends its request to the router with its private address, say 192.168.1.20, as the source. The router replaces that with the library's public address and a port number and records the swap in its NAT table. When the web server replies to the public address, the router looks the port up in the table and passes the reply to 192.168.1.20.",
+   note:"Out, record, back. All three steps for 3.", src:"A2.3.1 mini test"},
+  {t:"Mini test", id:"s3", marks:4, q:"Members log in to the portal and pay fines by card over HTTPS. <b>Explain</b> how HTTPS uses both asymmetric and symmetric encryption. [4]",
+   ms:["The portal's server sends its digital certificate (containing its public key), which the browser checks;","asymmetric encryption (the server's public/private key pair) is used to agree / exchange a shared secret securely, without sending it in the open;","the shared secret becomes the session (symmetric) key;","symmetric encryption is then used for all the data (login, card details, pages) because it is much faster;"],
+   full:"When a member opens the portal, the server sends its certificate with its public key, and the browser checks it. Asymmetric encryption is then used to agree a shared secret between the browser and the server, which solves the problem of getting a key to each other safely. That secret becomes a symmetric session key, and from then on the login, the card details and every page are encrypted symmetrically, because symmetric encryption is much faster for large amounts of data.",
+   note:"Each type with its job and the reason: asymmetric for key exchange (distribution problem), symmetric for the data (speed).", src:"A2.4.4 mini test"},
+  {t:"Mini test", id:"s4", marks:6, q:"<b>Discuss</b> the effectiveness of the library's firewalls in protecting members' personal and payment data. [6]",
+   ms:["Strength: filters packets by IP address, port and protocol; only traffic to the portal (e.g. port 443) is allowed in, so port scans and direct attacks on other systems fail;","strength: stateful inspection / NAT drop unsolicited inbound connections, so the staff PCs and internal addresses cannot be reached from the internet;","strength: blacklist rules / DPI block known malicious addresses and known malware;","limitation: phishing emails to staff arrive on allowed ports, so a stolen staff password gets past the firewall;","limitation: threats from inside (public PCs, visitor Wi-Fi devices, a staff member) never cross the edge firewall;","limitation: encrypted (HTTPS) traffic and zero-days / new malware cannot be recognized; the firewall itself can have flaws;","conclusion: essential against known outside threats but not enough alone; the library also needs e.g. segmentation of public PCs and Wi-Fi, staff training, MFA, patching (defense in depth);",LEVELS6],
+   full:"The firewalls are effective against outside attacks on the network. They filter every packet on IP address, port and protocol, so only HTTPS traffic to the portal is allowed in, and port scans or attempts to reach the staff PCs are dropped. Together with NAT, unrequested connections from the internet have nowhere to go. However, many threats to member data get past them. A phishing email to a librarian arrives on an allowed port, and if they type their password into a fake page, the attacker can log in as staff. Anyone using a public PC or the visitor Wi-Fi is already inside the edge firewall, so the firewall does not check their traffic to the portal server. New malware and attacks hidden in encrypted traffic are not recognized either. Overall, the firewalls are essential but not enough on their own: the library should also put the public PCs and visitor Wi-Fi on separate segments, train staff, and require MFA for staff logins.",
+   note:"Discuss = both sides, then a judgment. One-sided answers stay in the 3–4 band however good. Use the library: public PCs, visitor Wi-Fi, card payments.", src:"A2.4.1 mini test"},
+  {t:"Mini test", hl:1, id:"s5", marks:2, q:"<span class=\"hltag\" style=\"margin:0 .3rem 0 0\">HL</span>On the first day of the summer reading challenge the portal stops responding. Its logs show requests from 20,000 different IP addresses. <b>Identify</b> the attack and <b>outline</b> why blocking a few of the addresses will not stop it. [2]",
+   ms:["A distributed denial of service (DDoS) attack, from a botnet;","the traffic comes from thousands of different (infected) devices, so blocking a few leaves the rest still flooding the server / it needs DDoS mitigation such as scrubbing, rate limiting or cloud protection;"],
+   full:"It is a DDoS attack from a botnet. The requests come from 20,000 infected devices, so blocking a few addresses leaves thousands of others still flooding the portal; the library needs DDoS mitigation such as cloud protection or traffic scrubbing instead.",
+   note:"[1] for the attack, [1] for 'many sources'.", src:"A2.4.2 mini test"},
+  {t:"Mini test", hl:1, id:"s6", marks:4, q:"<span class=\"hltag\" style=\"margin:0 .3rem 0 0\">HL</span>Staff will manage member accounts from home, using admin pages that are only reachable on the library's internal network. <b>Explain</b> two countermeasures the library should use to protect this remote access. [4]",
+   ms:["VPN: creates an encrypted tunnel between the staff member's device and the library network;","so all traffic is protected on home or public Wi-Fi, and staff can reach the internal-only admin pages (TLS alone cannot reach an internal server);","MFA on the VPN / admin login: a second, different factor such as a phone code;","so a stolen or leaked staff password alone cannot be used to get in (as in Colonial Pipeline);","accept also: complex password policy / account lockout, with development; IDS/IPS monitoring the remote logins, with development;","[1] per countermeasure, [1] per development, [4 max]"],
+   full:"First, a VPN: it creates an encrypted tunnel from the librarian's laptop to the library network, so their traffic cannot be read on home Wi-Fi and they can reach the admin pages, which are not on the internet. Second, MFA on the VPN login: as well as a password, staff must enter a code from their phone, so if a password is phished or leaked the attacker still cannot get into the library network.",
+   note:"Two different countermeasures, each with how it protects this situation. 'Use a VPN and a firewall' with no development is 2 at most.", src:"A2.4.3 mini test"},
+  {t:"Mini test", hl:1, id:"s7", marks:3, q:"<span class=\"hltag\" style=\"margin:0 .3rem 0 0\">HL</span>The library's routers will link five buildings once the new branches open. <b>Justify</b> whether the network should use static or dynamic routing. [3]",
+   ms:["Dynamic routing;","scalability / maintenance: new branches' networks are learned automatically, instead of an administrator typing new routes into every router, which grows with each branch and causes mistakes;","if a link between buildings fails, the routers converge and reroute traffic by themselves, so the portal and staff systems stay reachable without waiting for a person;","[1] for the choice, [2] for reasons linked to the library; accept static only for a small, unchanging core with strong justification, max [2]"],
+   full:"Dynamic routing. With three more branches opening, an administrator would have to type and update routes on every router by hand each time, which is slow and error-prone; with dynamic routing the routers learn the new branches' networks automatically. And if a link between two buildings fails, the routers converge on another path by themselves, so staff and members can still reach the portal without waiting for someone to edit the tables.",
+   note:"The scenario's clue is growth: name it. The cost (more router resources, convergence time) is worth mentioning but not needed for 3.", src:"A2.3.4 mini test"}
+];
+</script>
+<script>
+(function(){
+  const KEY='a234-review-dec';
+  /* Class sheet web app (Google Apps Script /exec URL). Empty = save in this browser only. */
+  const SYNC_URL='';
+  const blank=()=>({v:1,first:'',last:'',lvl:null,mcq:{},written:{},started:null,handedIn:null,updated:0});
+  let state=blank();
+  try{const raw=localStorage.getItem(KEY); if(raw)state=Object.assign(blank(),JSON.parse(raw));}catch(e){}
+  let COLS=[];
+  const savechip=document.getElementById('savechip');
+  function chip(text,cls){if(!savechip)return;savechip.textContent=text;savechip.className='chip savechip'+(cls?' '+cls:'');}
+  function sid(){ if(!state.first||!state.last)return ''; return ('a234-'+state.last+'-'+state.first).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'').slice(0,80); }
+  function payload(){tally();return JSON.stringify({action:'save',sid:sid(),first:state.first,last:state.last,level:state.lvl||'',handIn:!!state.handedIn,cols:COLS,state:JSON.stringify(state)});}
+  function post(body){return fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).then(r=>r.json());}
+  let syncTimer=null,syncing=false,dirty=false;
+  function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch(e){return false;}}
+  function clockNow(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+  function save(){
+    state.updated=Date.now(); const ok=writeLocal();
+    if(SYNC_URL&&sid()){ dirty=true; chip('Saving…'); clearTimeout(syncTimer); syncTimer=setTimeout(push,2000); }
+    else if(SYNC_URL){ chip('Not saved to the class sheet yet: sign in at the top','warn'); }
+    else if(!ok){ chip('Could not save on this device','warn'); }
+  }
+  function push(){
+    if(!SYNC_URL||!sid())return;
+    if(syncing){clearTimeout(syncTimer);syncTimer=setTimeout(push,1500);return;}
+    syncing=true;dirty=false;
+    post(payload()).then(j=>{ syncing=false; if(!j||!j.ok)throw new Error('refused'); if(!dirty)chip('Saved to the class sheet · '+clockNow(),'ok'); })
+    .catch(()=>{ syncing=false;dirty=true; chip('Saved on this device · the class sheet did not answer, trying again','warn'); clearTimeout(syncTimer);syncTimer=setTimeout(push,15000); });
+  }
+  window.addEventListener('pagehide',()=>{ writeLocal(); if(dirty&&SYNC_URL&&sid()&&navigator.sendBeacon){try{navigator.sendBeacon(SYNC_URL,payload());}catch(e){}} });
+  function startClock(){ if(!state.started){state.started=Date.now();save();} }
+  setInterval(()=>{ if(!state.started)return; const s=Math.floor((Date.now()-state.started)/1000);
+    document.getElementById('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); },1000);
+
+  /* ---------- Level ---------- */
+  function setLvl(l){ state.lvl=l; save(); document.body.classList.toggle('sl',l==='sl');
+    document.querySelectorAll('.lvl button').forEach(b=>b.classList.toggle('on',b.dataset.l===l)); tally(); }
+  document.querySelectorAll('.lvl button').forEach(b=>b.addEventListener('click',()=>setLvl(b.dataset.l)));
+
+  /* ---------- Quick questions ---------- */
+  /* Put each right answer in a fixed, balanced position (C, A, D, B, ...) so it is not always in the same place. */
+  const POS=[2,0,3,1,1,3,0,2]; let nth=0;
+  function shuffleItem(item){
+    const pos=POS[(nth++)%POS.length]%item.o.length;
+    const rest=item.o.filter((_,j)=>j!==item.a);
+    const o=rest.slice(0,pos).concat([item.o[item.a]],rest.slice(pos));
+    return Object.assign({},item,{o:o,a:pos});
+  }
+  function renderMCQ(list,box,prefix){
+    list.map(shuffleItem).forEach((item,i)=>{
+      const key=prefix+i;
+      const d=document.createElement('div'); d.className='q rapid'+(item.hl?' hlonly':'');
+      d.innerHTML='<p class="qh"><span class="tag">'+item.t+'</span> '+(i+1)+'. '+item.q+'</p>'+
+        '<div class="opts">'+item.o.map((o,j)=>'<button data-j="'+j+'">'+o+'</button>').join('')+'</div>'+
+        '<p class="why">'+item.why+'</p>';
+      box.appendChild(d);
+      d.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{
+        if(d.classList.contains('answered'))return; startClock();
+        const j=+b.dataset.j, ok=(j===item.a);
+        d.classList.add('answered'); b.classList.add(ok?'right':'wrong');
+        if(!ok)d.querySelector('[data-j="'+item.a+'"]').classList.add('right');
+        state.mcq[key]={ok:ok?1:0,t:item.t,hl:item.hl?1:0};save();tally();
+      }));
+      const done=state.mcq[key];
+      if(done){ d.classList.add('answered'); d.querySelector('[data-j="'+item.a+'"]').classList.add('right');
+        if(!done.ok)d.querySelectorAll('.opts button').forEach(b=>{if(+b.dataset.j!==item.a)b.classList.add('faded');}); }
+    });
+  }
+  const MCQS=[MCQ1,MCQ2,MCQ3,MCQ4,MCQ5,MCQ6,MCQ7,MCQ8];
+  MCQS.forEach((l,i)=>renderMCQ(l,document.getElementById('mcq'+(i+1)),'m'+(i+1)));
+
+  /* ---------- Written (self-marked) ---------- */
+  function renderWritten(item,box,n){
+    const saved=state.written[item.id]||{};
+    const d=document.createElement('div'); d.className='q written'+(item.hl?' hlonly':'');
+    d.innerHTML='<p class="qh"><span class="tag">'+item.t+'</span> '+(n?n+'. ':'')+item.q+'</p>'+
+      '<textarea placeholder="Write your full answer here, as you would on paper…">'+(saved.text||'')+'</textarea>'+
+      '<div class="row"><button class="submit">Submit answer &amp; see markscheme</button><span class="hint">Write at least a sentence first. Once you submit, you cannot edit it.</span></div>'+
+      '<div class="ms"><p class="mst">Markscheme</p><ul>'+item.ms.map(m=>m.startsWith('<table')?'<li style="list-style:none;margin-left:-1.1rem">'+m+'</li>':'<li>'+m+'</li>').join('')+'</ul>'+
+        '<p class="fullans"><b>A full-mark answer:</b> '+item.full+'</p><p class="note"><b>Examiner note:</b> '+item.note+'</p>'+
+        '<div class="selfmark"><span>Marks you would award yourself:</span> '+Array.from({length:item.marks+1},(_,k)=>'<button class="mk" data-m="'+k+'">'+k+'</button>').join('')+' <span class="of">/ '+item.marks+'</span></div>'+
+        '<p class="src">Source: '+item.src+'</p></div>';
+    box.appendChild(d);
+    const ta=d.querySelector('textarea'), sub=d.querySelector('.submit');
+    function reveal(){ d.classList.add('shown');ta.readOnly=true;sub.disabled=true;sub.textContent='Answer submitted';
+      const h=d.querySelector('.hint');h.classList.remove('warn');h.textContent='Compare with the markscheme, then award yourself the marks.'; }
+    sub.addEventListener('click',()=>{ if(ta.value.trim().length<15){d.querySelector('.hint').classList.add('warn');ta.focus();return;} startClock();
+      state.written[item.id]=Object.assign(state.written[item.id]||{},{text:ta.value,marks:item.marks,t:item.t,hl:item.hl?1:0,sub:1});save();reveal(); });
+    ta.addEventListener('input',()=>{const s=state.written[item.id]||{};s.text=ta.value;state.written[item.id]=s;save();});
+    d.querySelectorAll('.mk').forEach(b=>b.addEventListener('click',()=>{ if(!d.classList.contains('shown'))return;
+      d.querySelectorAll('.mk').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      const s=state.written[item.id]||{};s.mark=+b.dataset.m;s.marks=item.marks;s.t=item.t;s.hl=item.hl?1:0;state.written[item.id]=s;save();tally(); }));
+    if(saved.sub)reveal();
+    if(saved.mark!==undefined){const b=d.querySelector('.mk[data-m="'+saved.mark+'"]');if(b)b.classList.add('on');}
+  }
+  const WRS=[WRITTEN1,WRITTEN2,WRITTEN3,WRITTEN4,WRITTEN5,WRITTEN6,WRITTEN7,WRITTEN8];
+  WRS.concat([SCEN]).forEach((list,k)=>list.forEach((it,i)=>renderWritten(it,document.getElementById(k<8?'written'+(k+1):'scen'),i+1)));
+  const ALL=[].concat(...WRS,SCEN);
+
+  /* ---------- Tally + diagnosis ---------- */
+  const NAMES={"IP addressing":"Part 1: IP addressing","Media":"Part 2: transmission media","Packet switching":"Part 3: packet switching","Routing":"Part 4: routing (HL)","Firewalls":"Part 5: firewalls","Vulnerabilities":"Part 6: vulnerabilities (HL)","Countermeasures":"Part 7: countermeasures (HL)","Encryption":"Part 8: encryption","Mini test":"Part 9: mini test"};
+  function tally(){
+    const sl=state.lvl==='sl';
+    let ag=0,ap=0,wg=0,wp=0; const by={};
+    const add=(t,g,p)=>{by[t]=by[t]||{g:0,p:0};by[t].g+=g;by[t].p+=p;};
+    Object.values(state.mcq).forEach(m=>{ if(sl&&m.hl)return; ag+=m.ok;ap+=1;add(m.t,m.ok,1);});
+    Object.values(state.written).forEach(w=>{ if(w.mark===undefined||(sl&&w.hl))return; wg+=w.mark;wp+=w.marks;add(w.t,w.mark,w.marks);});
+    document.getElementById('autoscore').textContent=ag+' / '+ap;
+    document.getElementById('writtenscore').textContent=wg+' / '+wp;
+    const rows=Object.keys(NAMES).filter(k=>by[k]).map(k=>{const o=by[k],pc=Math.round(100*o.g/o.p);
+      const cls=pc>=80?'good':(pc>=60?'ok':'weak'); const v=pc>=80?'solid':(pc>=60?'nearly there':'go back to this card');
+      return '<tr class="'+cls+'"><td>'+NAMES[k]+'</td><td class="num">'+o.g+' / '+o.p+'</td><td class="num">'+pc+'%</td><td>'+v+'</td></tr>';}).join('');
+    const pct=k=>by[k]?Math.round(100*by[k].g/by[k].p)+'%':'';
+    const ALLW=ALL.filter(w=>!(sl&&w.hl));
+    const wrong=[]; MCQS.map((l,i)=>[l,'m'+(i+1),'P'+(i+1)]).forEach(([l,pre,lab])=>l.forEach((it,i)=>{const m=state.mcq[pre+i]; if(m&&!m.ok&&!(sl&&m.hl))wrong.push(lab+'.'+(i+1));}));
+    const LBL={w1a:'P1 public vs private',w1b:'P1 static vs dynamic',w2a:'P2 fiber vs wireless',w2b:'P2 lab cabling',w3a:'P3 sequence number',w3b:'P3 describe packet switching',w4a:'P4 static vs dynamic (HL)',w4b:'P4 convergence (HL)',w5a:'P5 firewall limitation',w5b:'P5 whitelist vs blacklist',w6a:'P6 MitM (HL)',w6b:'P6 SQL injection (HL)',w7a:'P7 MFA (HL)',w7b:'P7 input validation (HL)',w8a:'P8 asymmetric keys',w8b:'P8 certificates',s1:'Test medium',s2:'Test NAT',s3:'Test HTTPS',s4:'Test firewall discuss',s5:'Test DDoS (HL)',s6:'Test remote access (HL)',s7:'Test routing (HL)'};
+    const done=ALLW.filter(w=>(state.written[w.id]||{}).sub).length;
+    COLS=[['Quick checks',ag+' / '+ap],['Quick checks wrong',wrong.join(', ')],['Written (self-marked)',wg+' / '+wp],['Written submitted',done+' of '+ALLW.length],
+      ...Object.keys(NAMES).map(k=>[NAMES[k]+' %',(sl&&/HL/.test(NAMES[k]))?'':pct(k)]),
+      ['Time on page (min)',state.started?Math.round((Date.now()-state.started)/60000):'']];
+    ALL.forEach(w=>{ const x=state.written[w.id]||{}; const skip=sl&&w.hl;
+      COLS.push([LBL[w.id]+': mark',skip||x.mark===undefined?'':x.mark+' / '+w.marks]);
+      COLS.push([LBL[w.id]+': answer',skip?'':(x.text||'')]); });
+    document.getElementById('diag').innerHTML=rows?'<table class="dt"><tr><th>Part</th><th>Your score</th><th>%</th><th>Verdict</th></tr>'+rows+'</table>':'<p class="muted">Answer some questions; your weak spots will appear here.</p>';
+  }
+  document.getElementById('printbtn').addEventListener('click',()=>window.print());
+  document.getElementById('resetbtn').addEventListener('click',()=>{ if(confirm('Clear all your answers and scores on this device?')){try{localStorage.removeItem(KEY);}catch(e){}location.reload();} });
+  /* ---------- Sign in ---------- */
+  const $=id=>document.getElementById(id);
+  (function(){
+    const f=$('si-first'),l=$('si-last'),go=$('si-go'),msg=$('si-msg');
+    const hasWork=s=>Object.keys(s.mcq||{}).length+Object.keys(s.written||{}).length>0;
+    function show(){ f.value=state.first; l.value=state.last; go.textContent=sid()?'Change':'Start';
+      msg.className='hint';
+      msg.textContent=sid()?('You are '+state.first+' '+state.last+(state.lvl?', '+state.lvl.toUpperCase():'')+'. Everything you do is saved as you go.'):
+        (SYNC_URL?'Use your real name and the same spelling every time: that is how your work is found again.':'Your answers are saved in this browser on this computer.');
+      if(SYNC_URL&&sid())chip('Signed in as '+state.first+' '+state.last+' · saving to the class sheet','ok');
+      else if(SYNC_URL)chip('Not saved to the class sheet yet: sign in at the top','warn');
+      else chip('Saved on this device','ok'); }
+    go.addEventListener('click',()=>{
+      const first=f.value.trim(), last=l.value.trim();
+      if(!first||!last||!state.lvl){ msg.textContent='Type your first and last name and click SL or HL.'; msg.className='hint warn'; return; }
+      const old=sid(); state.first=first.slice(0,40); state.last=last.slice(0,40);
+      if(old&&old!==sid()){ state=Object.assign(blank(),{first:state.first,last:state.last,lvl:state.lvl}); }
+      const done=()=>{ save(); if(old&&old!==sid()){location.reload();return;} show(); };
+      if(!SYNC_URL){ done(); return; }
+      msg.textContent='Looking for work you saved before…'; go.disabled=true;
+      post(JSON.stringify({action:'load',sid:sid()})).then(j=>{
+        go.disabled=false; let remote=null;
+        try{ remote=j&&j.ok&&j.state?JSON.parse(j.state):null; }catch(e){}
+        if(remote&&remote.v===1&&hasWork(remote)&&(!hasWork(state)||remote.updated>state.updated)){
+          state=Object.assign(blank(),remote,{first:state.first,last:state.last}); writeLocal(); location.reload(); return; }
+        done();
+      }).catch(()=>{ go.disabled=false; done(); msg.textContent='Signed in. The class sheet did not answer just now; your work is saved on this device and will be sent when it does.'; });
+    });
+    show();
+  })();
+
+  /* ---------- Hand in ---------- */
+  (function(){
+    const b=$('handin'), m=$('handin-msg'); if(!b)return;
+    function show(){ if(state.handedIn){ b.textContent='Handed in'; b.disabled=true; m.className='hint';
+      m.textContent='Handed in on '+new Date(state.handedIn).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'; } }
+    b.addEventListener('click',()=>{
+      if(!sid()){ m.textContent='Sign in at the top first, so Mr. Tzanis knows whose work this is.'; m.className='hint warn'; return; }
+      const ALLW=ALL.filter(w=>!(state.lvl==='sl'&&w.hl));
+      const left=ALLW.filter(w=>!(state.written[w.id]||{}).sub).length;
+      if(left&&!b.dataset.sure){ b.dataset.sure='1'; m.className='hint warn'; m.textContent=left+' written answer'+(left>1?'s are':' is')+' not submitted yet. Click Hand in again to hand in anyway.'; return; }
+      state.handedIn=Date.now(); save(); if(SYNC_URL){clearTimeout(syncTimer);push();} show(); });
+    show();
+  })();
+
+  const pdf=$('handinpdf'); if(pdf)pdf.addEventListener('click',()=>window.print());
+  function printName(){ const el=$('printname'); if(el)el.textContent=sid()?('Name: '+state.first+' '+state.last+(state.lvl?' · '+state.lvl.toUpperCase():'')):''; }
+  $('si-go').addEventListener('click',()=>setTimeout(printName,0));
+  if(state.lvl)setLvl(state.lvl); else tally();
+  printName();
+})();
+</script>
+</body>
+</html>
