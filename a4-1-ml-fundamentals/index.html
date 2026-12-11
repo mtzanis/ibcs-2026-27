@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Machines Learn · Student Edition</title>
+<meta name="claude:search" content="Interactive lesson deck for IB DP Computer Science HL on types of machine learning and machine learning hardware (A4.1.1, A4.1.2). Slides with click-to-reveal answers, a timer, a quiz, a CPU vs GPU race and scenario activities. Student version.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --kw:#1E3F76; --str:#2F7D52; --num:#B97A14; --cmt:#7A8797;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:1.2rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;pointer-events:auto;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  .enginechip{position:fixed;top:2.6rem;right:1.4rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);z-index:40}
+  .enginechip.ok{color:var(--good)} .enginechip.err{color:var(--bad)}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .card.good{border-color:var(--good);background:var(--good-wash)}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+
+  .reveal{position:relative;cursor:pointer}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+
+  pre.sql{font-family:var(--mono);font-size:.86em;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.8rem 1rem;margin:.4rem 0 .9rem;overflow-x:auto;white-space:pre}
+  pre.sql .kw{color:var(--kw);font-weight:600}
+  pre.sql .str{color:var(--str)}
+  pre.sql .num{color:var(--num)}
+  pre.sql .cmt{color:var(--cmt);font-style:italic}
+  .line-reveal{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;align-items:start;margin:.4rem 0 1rem}
+  .line-reveal .l{font-family:var(--mono);font-size:.86em;background:var(--card);border:1.5px solid var(--line);border-radius:5px;padding:.35rem .7rem;white-space:pre;cursor:pointer}
+  .line-reveal .l:hover{border-color:var(--blue)}
+  .line-reveal .l.on{border-color:var(--amber);background:var(--amber-wash)}
+  .line-reveal .m{font-size:.9em;color:var(--muted);visibility:hidden;padding-top:.4rem}
+  .line-reveal .m.on{visibility:visible;color:var(--ink)}
+
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.82em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt caption{caption-side:top;text-align:left;font-family:var(--body);font-weight:700;padding:.3rem 0;color:var(--blue-deep)}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt th.pk{background:var(--amber-wash);color:var(--amber)}
+  table.dt th.fk{background:var(--good-wash);color:var(--good)}
+  td.flag{background:var(--bad-wash)}
+  td.null{color:var(--muted);font-style:italic}
+  .legend{display:flex;gap:1rem;font-size:.8em;font-family:var(--mono);margin:.2rem 0 .8rem}
+  .legend span{padding:.15rem .5rem;border-radius:3px}
+  .lg-pk{background:var(--amber-wash);color:var(--amber)}
+  .lg-fk{background:var(--good-wash);color:var(--good)}
+  .spot td{cursor:pointer}
+  .spot td.found{background:var(--bad-wash);color:var(--bad);font-weight:600;text-decoration:line-through}
+  .spot td.clean{background:var(--good-wash)}
+
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink);text-align:left}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.92em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+  .quiz2{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  .quiz2 .q-item{padding:.7rem .85rem;margin-bottom:.6rem}
+  .quiz2 .q-text{font-size:.95em;margin-bottom:.45rem}
+  .quiz2 .q-opts button{padding:.25rem .6rem;font-size:.9em}
+
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(3rem,7vw,5.5rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.42rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:.15rem}
+  .pill.sl{border-color:var(--blue);color:var(--blue-deep);background:var(--blue-wash)}
+  .pill.hl{border-color:var(--amber);color:var(--amber);background:var(--amber-wash)}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+
+  .ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:.4rem 0 1rem}
+  .ladder .card{border-top:6px solid var(--line)}
+  .ladder .card.o1{border-top-color:var(--good)}
+  .ladder .card.o2{border-top-color:var(--blue)}
+  .ladder .card.o3{border-top-color:var(--amber)}
+  .verbs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+  .verbs span{font-family:var(--mono);font-size:.78rem;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:.15rem .5rem}
+  .marks{font-family:var(--mono);font-size:.78em;color:var(--amber);white-space:nowrap}
+
+  .check{list-style:none;padding:0;columns:2;column-gap:2rem;max-width:70rem;margin:.4rem 0 1rem}
+  .check li{break-inside:avoid;padding:.22rem 0 .22rem 1.6rem;position:relative;font-size:.93em}
+  .check li::before{content:"☐";position:absolute;left:.2rem;color:var(--blue)}
+  .check li.hl::after{content:"HL";font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:.05rem .4rem;margin-left:.4rem;vertical-align:middle}
+
+  .erd-svg{max-width:100%;height:auto}
+  .flowline{stroke:var(--blue);stroke-width:2;fill:none}
+  .ent{fill:var(--card);stroke:var(--blue-deep);stroke-width:2}
+  .ent-title{font:700 15px var(--display);fill:var(--blue-deep)}
+  .ent-attr{font:12px var(--mono);fill:var(--ink)}
+
+  .sandbox{display:grid;grid-template-columns:minmax(15rem,1fr) 2.4fr;gap:1rem;margin:.4rem 0 1rem;align-items:start}
+  .slide.sb-slide{padding-top:3.4rem}
+  .slide.sb-slide h2{margin-bottom:.4rem}
+  .slide.sb-slide>p{margin-bottom:.3rem;font-size:.95em}
+  .sb-tasks{display:flex;flex-direction:column;gap:.5rem}
+  .sb-tasklist{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tasklist button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .65rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+  .sb-tasklist button.cur{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-deep)}
+  .sb-tasklist button.done{border-color:var(--good);background:var(--good-wash);color:var(--good)}
+  .sb-tasklist button.hlt{border-style:dashed}
+  .sb-prompt{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+  .sb-prompt .kicker{margin-bottom:.3rem}
+  .sb-prompt p{margin-bottom:.4rem;font-size:.95em}
+  .sb-hint{display:none;font-size:.88em;color:var(--muted);border-left:3px solid var(--amber);padding-left:.7rem;margin-top:.5rem}
+  .sb-hint.on{display:block}
+  .sb-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tools button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.82em;color:var(--ink)}
+  .sb-tools button:hover{border-color:var(--blue)}
+  .sb-editor textarea{width:100%;min-height:13rem;font-family:var(--mono);font-size:.9em;line-height:1.5;padding:.7rem .9rem;border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;tab-size:2}
+  .sb-editor textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  .sb-run{display:flex;gap:.5rem;align-items:center;margin:.5rem 0;flex-wrap:wrap}
+  .sb-run button{border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .sb-run .run{background:var(--blue);color:#fff}
+  .sb-run .check{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .sb-run .stat{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+  .sb-out{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.6rem .8rem;min-height:5rem;max-height:38vh;overflow:auto}
+  .sb-out .msg{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:.4rem}
+  .sb-out .msg.err{color:var(--bad);white-space:pre-wrap}
+  .sb-out .msg.ok{color:var(--good)}
+  .sb-out .msg.warn{color:var(--amber)}
+  .sb-out table.dt{font-size:.78em}
+  .sb-schema{display:none;font-family:var(--mono);font-size:.74rem;line-height:1.6;background:var(--blue-wash);border-radius:6px;padding:.6rem .8rem;color:var(--blue-deep);white-space:pre-wrap}
+  .sb-schema.on{display:block}
+  .sb-schema b{color:var(--amber)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4,.quiz2,.ladder{grid-template-columns:1fr}
+    .sandbox{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+    .line-reveal{grid-template-columns:1fr}
+    .check{columns:1}
+  }
+
+  .quiz2 .q-item{padding:.6rem .8rem;margin-bottom:.5rem}
+  .quiz2 .q-text{font-size:.92em;margin-bottom:.4rem}
+  .quiz2 .q-opts button{padding:.22rem .55rem;font-size:.86em}
+  .quiz2 .q-why{font-size:.85em}
+  pre.sql{font-size:.8em}
+
+  .pipeline{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+  .pstep{border:1.5px solid var(--line);border-radius:6px;padding:.45rem .8rem;background:var(--paper);font-weight:700;text-align:center}
+  .pstep.now{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-deep)}
+  .pstep small{font-family:var(--mono);font-weight:400}
+  .parrow{color:var(--muted);font-size:1.3em}
+  .ex{font-family:var(--mono);font-size:.9em;margin-bottom:.5rem!important}
+  .ex b{color:var(--bad)}
+  .reveal{min-height:2.4rem}
+  .card>.reveal p:last-child{margin-bottom:0}
+  .six .card{display:flex;flex-direction:column}.six .reveal{flex:1}
+  .formula{font-family:var(--mono);background:var(--blue-wash);color:var(--blue-deep);border-radius:5px;padding:.4rem .7rem;display:inline-block}
+  .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0 1.1rem}.chips code{padding:.25rem .6rem}
+  .sub{font-size:.62em}
+  .kicker{max-width:none!important}
+  .slide h1{margin-bottom:.7rem}
+  .agenda td{padding:.32rem .8rem}
+  .scorechip{width:max-content}
+  .reveal.teacher-only{padding:.4rem .8rem}
+  .reveal.teacher-only:not(.shown) .hidden-content{display:none}
+  .reveal.teacher-only::after{content:"markscheme"}
+  #fit{max-height:50vh}
+.loop{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;gap:.6rem;align-items:center}
+  .loop .node{border:2px solid var(--blue-deep);border-radius:10px;padding:1rem;text-align:center;font-weight:700;font-size:1.15em;background:var(--blue-wash);grid-row:1/3}
+  .loop .node.e{grid-column:3;background:var(--good-wash);border-color:var(--good)}
+  .loop .node small{font-weight:400;font-size:.7em;color:var(--muted)}
+  .loop .arr{grid-column:2;text-align:center;font-family:var(--mono);font-size:.85em;color:var(--blue-deep)}
+  .loop .arr.back{color:var(--good)}
+  td.reveal{min-width:14rem}td.reveal::after{font-size:.6rem}
+  .tri{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:.6rem 1rem;margin:.4rem 0 1rem}
+  .tri-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.25rem 0}
+  .cells{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:.6rem 0}
+  .cells i{aspect-ratio:1;background:var(--line);border-radius:2px}
+  .cells i.run{background:var(--amber)}.cells i.done{background:var(--good)}
+  .fitgrid{align-items:start;grid-template-columns:1fr 1fr}
+  #fit{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:8px}
+  #fit text{font:13px var(--mono);fill:var(--muted)}
+  table.wide{width:100%}table.wide td{white-space:normal}
+  .slide>*{flex-shrink:0}
+  .grid>*{min-width:0}
+  @media (max-width:900px){.fitgrid{grid-template-columns:1fr}}
+</style></head><body>
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A4.2 HL</span>
+  <span class="timechip" id="timechip">105 min</span>
+</div>
+<div class="counter" id="counter">1 / 13</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+
+<div class="deck" id="deck">
+<section class="slide" data-section="Welcome" data-time="85 min · 12:25–13:50">
+  <p class="kicker">IB DP Computer Science · Theme A4 Machine learning · SL and HL · Fri 11 Dec</p>
+  <h1>How machines learn<br><span class="accent sub">A4.1.1 Types of machine learning · A4.1.2 ML hardware</span></h1>
+  <p class="lead">Three ways a machine learns, two things people wrongly call types, and why training and using a model need different computers.</p>
+  <table class="agenda">
+    <tr><td class="t">0–5</td><td>How does Netflix know?</td><td class="s">hook</td></tr>
+    <tr><td class="t">5–10</td><td>Rules vs learning</td><td class="s">A4.1.1</td></tr>
+    <tr><td class="t">10–25</td><td>Supervised, unsupervised, reinforcement</td><td class="s">A4.1.1</td></tr>
+    <tr><td class="t">25–32</td><td>Deep learning and transfer learning: not types</td><td class="s">A4.1.1</td></tr>
+    <tr><td class="t">32–38</td><td>Quiz: which approach?</td><td class="s">check</td></tr>
+    <tr><td class="t">38–53</td><td>The ML consultants</td><td class="s">groups</td></tr>
+    <tr><td class="t">53–58</td><td>Training vs inference</td><td class="s">A4.1.2</td></tr>
+    <tr><td class="t">58–70</td><td>The hardware spectrum</td><td class="s">A4.1.2</td></tr>
+    <tr><td class="t">70–78</td><td>Hardware architects</td><td class="s">pairs</td></tr>
+    <tr><td class="t">78–85</td><td>Exit ticket + homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen</p>
+</section>
+
+<section class="slide" data-section="Hook" data-time="5 min · 0–5">
+  <h2>How does Netflix know what you want to watch next? 🍿</h2>
+  <p class="lead">Two minutes with your neighbor. Fill the three columns.</p>
+  <div class="grid cols3">
+    <div class="card"><p class="kicker">1 · Data</p><h3>What does it know about you?</h3><div class="reveal"><div class="hidden-content"><p>What you watched, what you finished, what you abandoned after 5 minutes, ratings, searches, time of day, device.</p></div></div></div>
+    <div class="card"><p class="kicker">2 · Patterns</p><h3>What can it notice?</h3><div class="reveal"><div class="hidden-content"><p>"People who finished A also tend to finish B." "This viewer watches comedies on weeknights."</p></div></div></div>
+    <div class="card"><p class="kicker">3 · Output</p><h3>What does it decide?</h3><div class="reveal"><div class="hidden-content"><p>Put B at the top of your screen. Then check whether you watched it, and learn from that too.</p></div></div></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><h3>Nobody wrote a rule saying "show this person B."</h3><p>The system found the pattern in data. That is machine learning. Today's question: what different ways can a machine learn, and what hardware does it take?</p></div></div>
+</section>
+
+<section class="slide" data-section="A4.1.1 Types of ML" data-time="5 min · 5–10">
+  <p class="kicker">A4.1.1 · Describe the types of machine learning and their applications in the real world</p>
+  <h2>Writing the rules vs learning the rules</h2>
+  <div class="grid cols2">
+    <div class="card bad"><p class="kicker">Traditional programming</p><h3>Data + rules → answers</h3><p class="formula">IF email contains "free prize" THEN spam</p><p>Works until the spammer writes "fr3e pr1ze". Every new trick needs a new rule, written by hand.</p></div>
+    <div class="card good"><p class="kicker">Machine learning</p><h3>Data + answers → rules</h3><p>Show the system 50,000 emails already marked spam or not spam. It works out what separates them, then applies that to emails it has never seen.</p></div>
+  </div>
+  <div class="grid cols4 compact">
+    <div class="card"><h3>Feature</h3><p>An input: one thing we know about each example. <em>Words in the email, sender.</em></p></div>
+    <div class="card amber"><h3>Label / target</h3><p>The answer we want. <em>Spam or not spam.</em></p></div>
+    <div class="card"><h3>Training</h3><p>Adjusting the model using the examples.</p></div>
+    <div class="card"><h3>Model</h3><p>What training produces: learned rules that turn features into a prediction.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-section="A4.1.1 Types of ML" data-time="8 min · 10–18">
+  <h2>Three ways to learn: the three paradigms</h2>
+  <div class="grid cols3">
+    <div class="card"><p class="kicker">Supervised learning</p><h3>Learn from labeled examples</h3><p><strong>Data:</strong> every input comes with the right answer.</p><p><strong>Tasks:</strong> <em>classification</em> (a category: spam / not spam) or <em>regression</em> (a number: a house price).</p><p><strong>Applications:</strong> sentiment analysis of reviews, medical imaging diagnostics.</p><p class="muted">Like studying with an answer key.</p></div>
+    <div class="card"><p class="kicker">Unsupervised learning</p><h3>Find structure nobody labeled</h3><p><strong>Data:</strong> inputs only, no answers.</p><p><strong>Tasks:</strong> <em>clustering</em> (groups of similar items) or <em>association</em> (things that occur together).</p><p><strong>Applications:</strong> customer segmentation, market basket analysis ("bread → milk").</p><p class="muted">Like sorting a box of photos with no captions.</p></div>
+    <div class="card"><p class="kicker">Reinforcement learning</p><h3>Learn by trial, error and reward</h3><p><strong>Data:</strong> no dataset. The agent learns by acting and seeing what happens.</p><p><strong>Task:</strong> find the best <em>policy</em>: which action to take in each situation.</p><p><strong>Applications:</strong> robotics navigation, game playing, traffic lights.</p><p class="muted">Like learning to ride a bike.</p></div>
+  </div>
+  <div class="card amber"><p><strong>The quickest test:</strong> Are there right answers in the data? → supervised. No answers, find patterns? → unsupervised. No data, learn by doing? → reinforcement.</p></div>
+</section>
+
+<section class="slide" data-section="A4.1.1 Types of ML" data-time="7 min · 18–25">
+  <h2>Reinforcement learning: the loop 🤖</h2>
+  <div class="grid cols2">
+    <div class="card">
+      <div class="loop">
+        <div class="node a">Agent<br><small>the learner</small></div>
+        <div class="arr">→ <b>action</b> →</div>
+        <div class="node e">Environment<br><small>the world</small></div>
+        <div class="arr back">← <b>new state + reward</b> ←</div>
+      </div>
+      <p class="muted" style="margin-top:.8rem">Repeat thousands or millions of times. Actions that led to reward become more likely.</p>
+    </div>
+    <div>
+      <h3>Name the parts: a robot vacuum</h3>
+      <div class="dt-wrap"><table class="dt wide">
+        <tr><th>Term</th><th>In the robot vacuum</th></tr>
+        <tr><td>Agent</td><td class="reveal"><div class="hidden-content">The vacuum's control software</div></td></tr>
+        <tr><td>Environment</td><td class="reveal"><div class="hidden-content">The room: furniture, walls, dirt</div></td></tr>
+        <tr><td>State</td><td class="reveal"><div class="hidden-content">Where it is, what its sensors see</div></td></tr>
+        <tr><td>Action</td><td class="reveal"><div class="hidden-content">Move forward, turn left, turn right</div></td></tr>
+        <tr><td>Reward</td><td class="reveal"><div class="hidden-content">+ for new floor cleaned, − for bumping or re-cleaning</div></td></tr>
+        <tr><td>Policy</td><td class="reveal"><div class="hidden-content">The strategy it learns: what to do in each state</div></td></tr>
+      </table></div>
+    </div>
+  </div>
+  <div class="card amber"><p><strong>Why not supervised?</strong> Nobody can label the "correct move" for every possible room. The vacuum has to find out.</p></div>
+</section>
+
+<section class="slide" data-section="A4.1.1 Types of ML" data-time="7 min · 25–32">
+  <h2>The two that are NOT types: deep learning and transfer learning</h2>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Deep learning · a technique</p><h3>The tool, not the job</h3><p>Uses <strong>neural networks with many layers</strong> to find complex patterns in messy data: images, sound, text.</p><p>It can be used <em>inside</em> any of the three paradigms: supervised (labeling X-rays), unsupervised (finding features), reinforcement (playing Go).</p><p><strong>Applications:</strong> object detection, language processing, face recognition.</p></div>
+    <div class="card"><p class="kicker">Transfer learning · a strategy</p><h3>A shortcut, not a starting point</h3><p>Take a model <strong>already trained</strong> on a huge dataset, then <strong>fine-tune</strong> it on your small one.</p><p>A model trained on millions of photos already knows edges, textures and shapes. Teach it your 2,000 bird photos and it learns birds fast.</p><p><strong>Why:</strong> less data, less training time, less cost. Useful for rare diseases or languages with little data.</p></div>
+  </div>
+  <div class="tri">
+    <div class="tri-row"><span class="pill sl">Supervised</span><span class="pill sl">Unsupervised</span><span class="pill sl">Reinforcement</span><span class="muted">← <strong>what</strong> kind of learning (the 3 types)</span></div>
+    <div class="tri-row"><span class="pill hl">Deep learning</span><span class="muted">← <strong>how</strong>: a tool usable in any of them</span></div>
+    <div class="tri-row"><span class="pill hl">Transfer learning</span><span class="muted">← <strong>a shortcut</strong>: reuse a model already trained</span></div>
+    <div class="tri-row"><strong style="color:var(--bad)">Exam mistake:</strong> <span>"The five types of ML are…" Asked for the types? Name the three.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-section="A4.1.1 Check" data-time="quiz · 6 min · 32–38">
+  <h2>🎯 Which approach?</h2>
+  <div class="quiz2" id="q1">
+    <div class="q-item"><p class="q-text">1. 10,000 X-rays, each already marked "fracture" or "no fracture" by a doctor. The model must mark new ones.</p><div class="q-opts"><button data-ok="1">Supervised</button><button>Unsupervised</button><button>Reinforcement</button></div><p class="q-why">Labeled data, predicting a category: supervised classification.</p></div>
+    <div class="q-item"><p class="q-text">2. A music app wants to find groups of listeners with similar taste. Nobody has defined the groups.</p><div class="q-opts"><button>Supervised</button><button data-ok="1">Unsupervised</button><button>Reinforcement</button></div><p class="q-why">No labels; the groups come out of the data: clustering.</p></div>
+    <div class="q-item"><p class="q-text">3. A drone learns to land in wind. It gets points for a soft landing and loses points for a crash.</p><div class="q-opts"><button>Supervised</button><button>Unsupervised</button><button data-ok="1">Reinforcement</button></div><p class="q-why">An agent, actions, and a reward. No dataset of "correct" landings.</p></div>
+    <div class="q-item"><p class="q-text">4. A student downloads a model trained on millions of photos and fine-tunes it on 500 photos of school uniforms.</p><div class="q-opts"><button>Deep learning</button><button data-ok="1">Transfer learning</button><button>Unsupervised</button></div><p class="q-why">Reusing a trained model with a small new dataset.</p></div>
+    <div class="q-item"><p class="q-text">5. Which is best described as a technique used within the other types?</p><div class="q-opts"><button>Reinforcement learning</button><button data-ok="1">Deep learning</button><button>Supervised learning</button></div><p class="q-why">Multi-layer neural networks, usable in supervised, unsupervised or reinforcement learning.</p></div>
+    <div class="q-item"><p class="q-text">6. A bakery finds that customers who buy croissants often buy orange juice too.</p><div class="q-opts"><button>Supervised regression</button><button data-ok="1">Unsupervised association</button><button>Reinforcement</button></div><p class="q-why">Things that occur together, found with no labels: market basket analysis.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="q1">0</span> / 6</p>
+</section>
+
+<section class="slide" data-section="ML consultants" data-time="activity · 15 min · 38–53">
+  <h2>💼 You are ML consultants</h2>
+  <p class="lead">Groups of 3. Each group gets one problem. In 10 minutes, prepare a <strong>1-minute pitch</strong>.</p>
+  <div class="grid cols3 compact">
+    <div class="card"><p class="kicker">Problem A · Group 1</p><h3>City traffic</h3><p>Change traffic light timings in real time so the whole city flows better.</p></div>
+    <div class="card"><p class="kicker">Problem B · Group 2</p><h3>Crop disease</h3><p>Spot diseased crops early from drone photos of fields.</p></div>
+    <div class="card"><p class="kicker">Problem C · Groups 3 and 4</p><h3>Language app</h3><p>A language-learning app that adapts its difficulty to each user's mistakes.</p></div>
+  </div>
+  <div class="grid cols2">
+    <div class="card amber"><h3>Your pitch must say</h3><p>1. <strong>We propose</strong> [approach].<br>2. <strong>It fits because</strong> the problem needs [labeled data / finding groups / learning by acting].<br>3. <strong>[Another approach] is worse because</strong> [reason].<br>4. <strong>Bonus:</strong> would deep or transfer learning help?</p></div>
+    <div style="text-align:center">
+      <div class="countdown" data-secs="600">10:00</div>
+      <div class="cd-ctrl" style="justify-content:center"><button data-cd="start">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="-60">−1 min</button><button data-cd="+60">+1 min</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-section="A4.1.2 Hardware" data-time="5 min · 53–58">
+  <p class="kicker">A4.1.2 · Describe the hardware requirements for various scenarios where machine learning is deployed</p>
+  <h2>Training and inference: two different hardware problems</h2>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Training 📚</p><h3>Years of medical school</h3><p>Feed the model huge amounts of data and adjust it, billions of calculations, for hours to weeks.</p><p><strong>Processing:</strong> very high, massively parallel.<br><strong>Storage:</strong> very high, the whole dataset at speed.<br><strong>Scalability:</strong> critical. More processors, less time.</p></div>
+    <div class="card good"><p class="kicker">Inference ⚡</p><h3>A 5-second diagnosis</h3><p>Use the finished model to make one prediction on new data.</p><p><strong>Processing:</strong> moderate, but often must be fast.<br><strong>Storage:</strong> low, just the trained model.<br><strong>Scalability:</strong> varies: one battery device, or millions of requests a second.</p></div>
+  </div>
+  <div class="card amber"><p><strong>Every hardware question starts here:</strong> is the scenario about training or inference? A face-recognition model is trained once in a data center, then runs on millions of doorbells for years.</p></div>
+</section>
+
+<section class="slide" data-section="A4.1.2 Hardware" data-time="4 min · 58–62">
+  <h2>CPU vs GPU: one master chef or an army of cooks? 👨‍🍳</h2>
+  <p>Training repeats the same small calculation millions of times. Race 64 identical jobs.</p>
+  <div class="grid cols2 race">
+    <div class="card"><h3>CPU: 4 fast cores</h3><div class="cells" id="rcpu"></div><p class="mono">Time: <span id="tcpu">0</span></p></div>
+    <div class="card"><h3>GPU: 64 cores, each 4× slower</h3><div class="cells" id="rgpu"></div><p class="mono">Time: <span id="tgpu">0</span></p></div>
+  </div>
+  <div class="cd-ctrl"><button id="rgo">Race</button><button id="rreset">Reset</button></div>
+  <div class="card amber reveal" style="margin-top:.8rem"><div class="hidden-content"><p><strong>Same work, a quarter of the time.</strong> A CPU is built for varied tasks one after another. A GPU has thousands of simple cores doing the same calculation at once (in parallel), which is exactly what training needs.</p></div></div>
+</section>
+
+<section class="slide" data-section="A4.1.2 Hardware" data-time="8 min · 62–70">
+  <h2>The hardware spectrum: from general to specialized</h2>
+  <div class="grid cols4 compact">
+    <div class="card"><p class="kicker">CPU · laptop</p><p>Few powerful cores, very flexible. <strong>Fits:</strong> learning, small models, simple inference.</p></div>
+    <div class="card"><p class="kicker">GPU</p><p>Thousands of parallel cores; can be clustered. <strong>Fits:</strong> training deep learning models.</p></div>
+    <div class="card"><p class="kicker">TPU</p><p>Google's chip built only for neural-network math. <strong>It is an ASIC, not a GPU.</strong> <strong>Fits:</strong> huge-scale training.</p></div>
+    <div class="card"><p class="kicker">ASIC</p><p>Designed for one job, forever. Fastest and most efficient at it; costly to design, cheap per unit. <strong>Fits:</strong> mass-produced inference.</p></div>
+    <div class="card"><p class="kicker">FPGA</p><p>Logic you can <strong>reprogram after manufacture</strong>. Fast, low latency, flexible. <strong>Fits:</strong> prototypes, designs still changing.</p></div>
+    <div class="card"><p class="kicker">Edge device</p><p>Runs a trained model on the device itself: low power, small, works offline, keeps data local. <strong>Fits:</strong> real-time inference.</p></div>
+    <div class="card"><p class="kicker">Cloud platform</p><p>Rent GPUs and TPUs by the hour; scale up or down. No upfront cost. <strong>Fits:</strong> training without owning servers.</p></div>
+    <div class="card"><p class="kicker">HPC center</p><p>A supercomputer: thousands of processors working together. <strong>Fits:</strong> the largest training jobs, research.</p></div>
+  </div>
+  <div class="card amber"><p><strong>ASIC vs FPGA in one line:</strong> an ASIC is fixed forever; an FPGA can be rewired after it is made.</p></div>
+</section>
+
+<section class="slide" data-section="Hardware architects" data-time="activity · 8 min · 70–78">
+  <h2>🏗️ Hardware architects: what would you buy?</h2>
+  <p>Pairs, 30 seconds each: <strong>training or inference?</strong> Then the hardware and one reason. Then reveal.</p>
+  <div class="grid cols3 compact six">
+    <div class="card"><p class="ex">A student runs a decision tree on <b>1,000 rows</b>.</p><div class="reveal"><div class="hidden-content"><p><strong>Laptop CPU.</strong> Small data, simple model, nothing to parallelize.</p></div></div></div>
+    <div class="card"><p class="ex">A research team trains on <b>10 million labeled images</b>.</p><div class="reveal"><div class="hidden-content"><p><strong>GPU cluster in the cloud or an HPC center.</strong> Massive parallel training; one GPU is not enough.</p></div></div></div>
+    <div class="card"><p class="ex"><b>One million doorbells</b> recognize faces with no internet.</p><div class="reveal"><div class="hidden-content"><p><strong>Edge device with a custom ASIC.</strong> Local inference, low power, very cheap per unit at that scale.</p></div></div></div>
+    <div class="card"><p class="ex">A trading startup's design is <b>still changing</b>, and every microsecond counts.</p><div class="reveal"><div class="hidden-content"><p><strong>FPGA.</strong> Reprogrammable as the design changes, with very low latency.</p></div></div></div>
+    <div class="card"><p class="ex">A small company must train once but <b>can't afford servers</b>.</p><div class="reveal"><div class="hidden-content"><p><strong>Cloud platform.</strong> Rent GPUs for the hours needed; no upfront cost.</p></div></div></div>
+    <div class="card"><p class="ex">A hospital tablet classifies skin photos, <b>patient data must stay local</b>.</p><div class="reveal"><div class="hidden-content"><p><strong>Edge device.</strong> Inference on the tablet: private, works offline, fast.</p></div></div></div>
+  </div>
+  <div class="card amber"><p><strong>Keyword clues:</strong> "without internet" → edge · "millions of units" → ASIC · "changing design" → FPGA · "limited budget" → cloud · "massive model" → GPU cluster or TPU</p></div>
+</section>
+
+<section class="slide" data-section="Exit ticket · wrap" data-time="7 min · 78–85">
+  <h2>Exit ticket, on paper, 5 minutes · then homework</h2>
+  <div class="grid cols2">
+    <div>
+      <div class="q-item"><p class="q-text">1. Distinguish between supervised and unsupervised learning. <span class="marks">[2]</span></p></div>
+      <div class="q-item"><p class="q-text">2. Explain why deep learning is described as a technique rather than a type of machine learning. <span class="marks">[2]</span></p></div>
+      <div class="q-item"><p class="q-text">3. A camera in a remote forest must identify animal species, with no internet, on a battery that lasts months. Recommend hardware and justify it. <span class="marks">[2]</span></p></div>
+      <p class="muted">6 marks. Collected at the door.</p>
+    </div>
+    <div>
+      <div class="card"><p class="kicker">Homework · due Tue 15 Dec, 13:55</p><h3>InThinking worksheets A4.1.1 and A4.1.2</h3><p>Both on paper: 15 marks + 12 marks. Read the two eBook pages first. For every choice, say why another option is worse.</p></div>
+      <div class="card amber" style="margin-top:1rem"><h3>You can now…</h3><p>☑ Describe supervised, unsupervised and reinforcement learning<br>☑ Explain why deep and transfer learning are not types<br>☑ Match an ML approach to a real problem<br>☑ Tell training from inference<br>☑ Recommend hardware for a scenario</p></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  const tpanel=document.getElementById('tpanel');
+  const tbody=document.getElementById('tpanel-body');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+', slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='A4.1 SL+HL · '+(slides[cur].dataset.section||'');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+    const notes=slides[cur].querySelector('.tnotes');
+    if(tbody)tbody.innerHTML=notes?notes.innerHTML:'<p>No notes for this slide.</p>';
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  const notesbtn=document.getElementById('notesbtn');
+  function toggleNotes(){if(!tpanel)return;tpanel.classList.toggle('open');notesbtn.classList.toggle('on',tpanel.classList.contains('open'));}
+  if(notesbtn)notesbtn.addEventListener('click',toggleNotes);
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='t'||e.key==='T'){toggleNotes();}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  document.querySelectorAll('.line-reveal').forEach(box=>{
+    const ls=[...box.querySelectorAll('.l')],ms=[...box.querySelectorAll('.m')];
+    ls.forEach((l,i)=>{l.setAttribute('tabindex','0');
+      const on=()=>{l.classList.add('on');ms[i].classList.add('on');};
+      l.addEventListener('click',on);l.addEventListener('keydown',e=>{if(e.key==='Enter')on();});
+    });
+  });
+
+  const scores={};
+  ['q1'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+
+  function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});}catch(e){}}
+  document.querySelectorAll('.countdown').forEach(cd=>{
+    const total=+cd.dataset.secs;let left=total,timer=null,end=0;
+    const render=()=>{cd.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');cd.classList.toggle('low',left<=60);};
+    const stop=()=>{clearInterval(timer);timer=null;};
+    cd.parentElement.querySelectorAll('[data-cd]').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.cd;
+      if(a==='start'){if(!timer&&left>0){end=Date.now()+left*1000;timer=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));render();if(!left){stop();beep();}},250);}}
+      else if(a==='pause')stop();
+      else if(a==='reset'){stop();left=total;render();}
+      else{left=Math.max(0,left+ +a);end+=+a*1000;render();}
+    }));
+    render();
+  });
+
+  const rc=document.getElementById('rcpu'),rg=document.getElementById('rgpu');
+  if(rc){
+    rc.innerHTML=rg.innerHTML='<i></i>'.repeat(64);
+    let tm=null;
+    const reset=()=>{clearInterval(tm);tm=null;[rc,rg].forEach(g=>g.querySelectorAll('i').forEach(c=>c.className=''));document.getElementById('tcpu').textContent=document.getElementById('tgpu').textContent='0';};
+    document.getElementById('rreset').onclick=reset;
+    document.getElementById('rgo').onclick=()=>{reset();let t=0;
+      tm=setInterval(()=>{t++;
+        const cc=rc.children,gc=rg.children;
+        if(t<=16){for(let k=0;k<4;k++)cc[(t-1)*4+k].className='done';if(t<16)for(let k=0;k<4;k++)cc[t*4+k].className='run';document.getElementById('tcpu').textContent=t;}
+        if(t<=4){for(const c of gc)c.className=t<4?'run':'done';document.getElementById('tgpu').textContent=t;}
+        if(t>=16){clearInterval(tm);tm=null;}
+      },350);};
+  }
+  const svg=document.getElementById('fit');
+  if(svg){
+    const tr=[[1,42],[2,55],[3,50],[4,63],[5,60],[6,74],[7,69],[8,82]],nw=[[1.5,48],[3.5,57],[5.5,66],[7.5,78]];
+    const n=tr.length,mx=tr.reduce((s,p)=>s+p[0],0)/n,my=tr.reduce((s,p)=>s+p[1],0)/n;
+    const m=tr.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/tr.reduce((s,p)=>s+(p[0]-mx)**2,0),c=my-m*mx;
+    const line=x=>m*x+c;
+    const curve=x=>tr.reduce((s,p,i)=>s+tr.reduce((q,r,j)=>i===j?q:q*(x-r[0])/(p[0]-r[0]),p[1]),0);
+    const miss=(f,d)=>(d.reduce((s,p)=>s+Math.abs(f(p[0])-p[1]),0)/d.length).toFixed(1);
+    const X=x=>55+(x-.5)/8*485,Y=y=>350-(y-30)/60*325;
+    const st={line:false,curve:false,nw:false},$=i=>document.getElementById(i);
+    function draw(){
+      let h='';
+      for(let y=30;y<=90;y+=10)h+=`<line x1="55" x2="540" y1="${Y(y)}" y2="${Y(y)}" stroke="#E3EAF6"/><text x="46" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+      for(let x=1;x<=8;x++)h+=`<text x="${X(x)}" y="370" text-anchor="middle">${x}</text>`;
+      h+='<text x="297" y="391" text-anchor="middle">hours studied</text><text x="60" y="17">test score</text>';
+      if(st.nw)nw.forEach(p=>{if(st.curve)h+=`<line x1="${X(p[0])}" x2="${X(p[0])}" y1="${Y(p[1])}" y2="${Y(curve(p[0]))}" stroke="#B54434" stroke-width="2" stroke-dasharray="4 4"/>`;});
+      if(st.line)h+=`<line x1="${X(1)}" y1="${Y(line(1))}" x2="${X(8)}" y2="${Y(line(8))}" stroke="#2F7D52" stroke-width="4"/>`;
+      if(st.curve){let d='';for(let x=1;x<=8.001;x+=.05)d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(curve(x)).toFixed(1);h+=`<path d="${d}" fill="none" stroke="#B54434" stroke-width="3"/>`;}
+      tr.forEach(p=>h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#1E3F76"/>`);
+      if(st.nw)nw.forEach(p=>h+=`<rect x="${X(p[0])-7}" y="${Y(p[1])-7}" width="14" height="14" fill="#B97A14" stroke="#fff" stroke-width="2"/>`);
+      svg.innerHTML=h;
+      $('eA1').textContent=st.line?miss(line,tr):'?';$('eA2').textContent=st.line&&st.nw?miss(line,nw):'?';
+      $('eB1').textContent=st.curve?miss(curve,tr):'?';$('eB2').textContent=st.curve&&st.nw?miss(curve,nw):'?';
+    }
+    $('fLine').onclick=()=>{st.line=true;draw();};$('fCurve').onclick=()=>{st.curve=true;draw();};
+    $('fNew').onclick=()=>{st.nw=true;draw();};$('fReset').onclick=()=>{st.line=st.curve=st.nw=false;draw();};
+    draw();
+  }
+
+  go(0);
+})();
+</script>
+</body></html>
