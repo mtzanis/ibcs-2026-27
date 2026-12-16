@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawing the Line · Student Edition</title>
+<meta name="claude:search" content="Interactive lesson deck for IB DP Computer Science HL on linear regression (A4.3.1): predictor and response, line of best fit, slope and intercept, r². Fit-the-line and r² explorers, quizzes, model review activity and exam practice. Student version.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide>*{flex-shrink:0}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:.7rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  .sub{font-size:.62em}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .grid>*{min-width:0}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .card.good{border-color:var(--good);background:var(--good-wash)}
+  .card p:last-child{margin-bottom:0}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem;max-width:none!important}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+
+  .reveal{position:relative;cursor:pointer;min-height:2.4rem}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+  .reveal.teacher-only{padding:.4rem .8rem}
+  .reveal.teacher-only:not(.shown) .hidden-content{display:none}
+  .reveal.teacher-only::after{content:"markscheme"}
+  td.reveal::after{font-size:.6rem}
+
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.85em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .8rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt td.q{background:var(--amber-wash);color:var(--amber);font-weight:600}
+  table.wide{width:100%}table.wide td{white-space:normal}
+
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink);text-align:left}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.88em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;width:max-content;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+  .quiz2{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  .quiz2 .q-item{padding:.6rem .8rem;margin-bottom:.5rem}
+  .quiz2 .q-text{font-size:.92em;margin-bottom:.4rem}
+  .quiz2 .q-opts button{padding:.22rem .55rem;font-size:.86em}
+  .quiz2 .q-why{font-size:.85em}
+  .quiz3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 .8rem}
+  .quiz3 .q-item{padding:.6rem .8rem;margin-bottom:.6rem}
+  .quiz3 .q-text{font-size:.92em;margin-bottom:.45rem}
+  .quiz3 .q-opts button{padding:.22rem .55rem;font-size:.86em}
+
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(2.6rem,6vw,4.8rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+  .cd-ctrl button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.24rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+  .marks{font-family:var(--mono);font-size:.78em;color:var(--amber);white-space:nowrap}
+  .formula{font-family:var(--mono);background:var(--blue-wash);color:var(--blue-deep);border-radius:5px;padding:.4rem .7rem;display:inline-block}
+  .big-eq{font-family:var(--mono);font-size:clamp(1.6rem,3.4vw,2.6rem);color:var(--blue-deep);margin:.2rem 0 .6rem}
+  .big-eq .m{color:var(--amber);font-weight:600}.big-eq .c{color:var(--good);font-weight:600}
+
+  .plotgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:1.2rem;align-items:start;margin:.3rem 0 .8rem}
+  .plot{width:100%;max-height:56vh;background:var(--card);border:1.5px solid var(--line);border-radius:8px}
+  .plot text{font:13px var(--mono);fill:var(--muted)}
+  .ctrl{display:flex;flex-direction:column;gap:.7rem}
+  .slider label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.82em;margin-bottom:.2rem}
+  .slider input{width:100%;accent-color:var(--blue)}
+  .readout{font-family:var(--mono);font-size:.95em;background:var(--blue-wash);color:var(--blue-deep);border-radius:6px;padding:.6rem .8rem;line-height:1.6}
+  .readout b{font-size:1.15em}
+  .meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:.3rem}
+  .meter i{display:block;height:100%;background:var(--good);transition:width .15s}
+  .presets{display:flex;flex-wrap:wrap;gap:.4rem}
+  .presets button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.85em}
+  .presets button:hover{border-color:var(--blue)}
+  .sortrow{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+
+  .mcard .ex{font-family:var(--mono);font-size:.88em;background:var(--blue-wash);color:var(--blue-deep);border-radius:5px;padding:.35rem .6rem;margin:.3rem 0 .5rem!important}
+  .mcard{display:flex;flex-direction:column}
+  .mcard .reveal{margin-top:.3rem}
+  .countdown.sm{font-size:clamp(2rem,3.6vw,2.8rem)}
+  .mcard .reveal p{font-size:.9em;margin-bottom:.3rem}
+  .check{list-style:none;padding:0}
+  .check li{padding:.2rem 0 .2rem 1.6rem;position:relative}
+  .check li::before{content:"☑";position:absolute;left:.1rem;color:var(--good)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4,.quiz2,.quiz3,.plotgrid{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+  }
+</style></head><body>
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A4.3.1 HL</span>
+  <span class="timechip" id="timechip">75 min</span>
+</div>
+
+<div class="counter" id="counter">1 / 12</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+
+<div class="deck" id="deck">
+
+<!-- 1 · Title -->
+<section class="slide" data-section="Welcome" data-time="75 min">
+  <p class="kicker">IB DP Computer Science · A4.3 Machine learning approaches · HL only · Wed 16 Dec</p>
+  <h1>Drawing the line<br><span class="accent sub">A4.3.1 Linear regression: predicting continuous outcomes</span></h1>
+  <p class="lead">The first real model in A4.3. One straight line that turns an input into a number, three numbers that say what it means, and one number that says whether to trust it.</p>
+  <table class="agenda">
+    <tr><td class="t">0–6</td><td>What's this car worth?</td><td class="s">hook</td></tr>
+    <tr><td class="t">6–12</td><td>Predictor and response</td><td class="s">A4.3.1</td></tr>
+    <tr><td class="t">12–17</td><td>Regression or classification?</td><td class="s">sort</td></tr>
+    <tr><td class="t">17–27</td><td>Fit the line yourself</td><td class="s">interactive</td></tr>
+    <tr><td class="t">27–35</td><td>What the slope and intercept mean</td><td class="s">A4.3.1</td></tr>
+    <tr><td class="t">35–47</td><td>r²: should we trust the line?</td><td class="s">interactive</td></tr>
+    <tr><td class="t">47–53</td><td>Quiz</td><td class="s">check</td></tr>
+    <tr><td class="t">53–65</td><td>Model review board</td><td class="s">pairs</td></tr>
+    <tr><td class="t">65–73</td><td>Exam practice</td><td class="s">on paper</td></tr>
+    <tr><td class="t">73–75</td><td>Wrap + homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen</p>
+</section>
+
+<!-- 2 · Hook -->
+<section class="slide" data-section="Hook" data-time="6 min · 0–6">
+  <h2>What's this car worth? 🚗</h2>
+  <p class="lead">Five used cars, same make and model. You are selling a <strong>6-year-old</strong> one. What price do you put on it?</p>
+  <div class="grid cols2">
+    <div>
+      <div class="dt-wrap"><table class="dt">
+        <tr><th>Age (years)</th><th>Sold for (€)</th></tr>
+        <tr><td>1</td><td>21,000</td></tr>
+        <tr><td>2</td><td>19,200</td></tr>
+        <tr><td>3</td><td>17,100</td></tr>
+        <tr><td>4</td><td>15,400</td></tr>
+        <tr><td>5</td><td>13,000</td></tr>
+        <tr><td class="q">6</td><td class="q">?</td></tr>
+      </table></div>
+      <p class="muted">30 seconds, on your own. Write a number down, then compare with a neighbour.</p>
+    </div>
+    <div>
+      <div class="card reveal"><div class="hidden-content"><p class="kicker">How did you do it?</p><p>Most people notice the price drops by roughly <strong>€2,000 a year</strong> and continue the pattern: about <strong>€11,000</strong>. A computer doing the same thing gets <strong>€11,200</strong>.</p></div></div>
+      <div class="card amber reveal" style="margin-top:.8rem"><div class="hidden-content"><h3>You just did linear regression in your head.</h3><p>You found a straight-line pattern in labelled data, then used it to predict a <strong>number</strong> for an input you had never seen.</p></div></div>
+      <div class="card reveal" style="margin-top:.8rem"><div class="hidden-content"><p><strong>Now a different question:</strong> is €11,500 a <em>good deal</em> or a <em>bad deal</em>? That answer is a category, not a number. Different job, different algorithm.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Predictor and response -->
+<section class="slide" data-section="A4.3.1 Variables" data-time="6 min · 6–12">
+  <p class="kicker">A4.3.1 · Explain how linear regression is used to predict continuous outcomes</p>
+  <h2>Two variables: one you know, one you want</h2>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">x-axis · independent variable</p><h3>Predictor</h3><p>The <strong>input</strong> you use to make the prediction. You already know it.</p><p class="muted">Car example: age.</p></div>
+    <div class="card good"><p class="kicker">y-axis · dependent variable</p><h3>Response</h3><p>The value you are <strong>trying to predict</strong>. It <em>depends</em> on the predictor.</p><p class="muted">Car example: price.</p></div>
+  </div>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Linear regression is…</p><p><strong>Supervised:</strong> it learns from data already labelled with the answer (cars that have already sold).</p><p><strong>Continuous output:</strong> it predicts a number that can take any value in a range: a temperature, a price, a score.</p></div>
+    <div class="card amber"><p class="kicker">Think first</p><p>You have each student's <strong>hours revised</strong> and their <strong>test mark</strong>. Which goes on the x-axis? What are you predicting?</p><div class="reveal"><div class="hidden-content"><p><strong>Hours on x (predictor), mark on y (response).</strong> The mark is expected to follow from the study time, not the other way round.</p></div></div></div>
+  </div>
+</section>
+
+<!-- 4 · Regression or classification -->
+<section class="slide" data-section="A4.3.1 Check" data-time="sort · 5 min · 12–17">
+  <h2>Number or category? Regression or classification?</h2>
+  <p>Linear regression predicts a <strong>number</strong>. If the answer is a <strong>label</strong>, it is the wrong tool.</p>
+  <div class="quiz3" id="q0">
+    <div class="q-item"><p class="q-text">1. Tomorrow's maximum temperature from today's.</p><div class="q-opts"><button data-ok="1">Regression</button><button>Classification</button></div><p class="q-why">A temperature can be any value in a range.</p></div>
+    <div class="q-item"><p class="q-text">2. Whether an email is spam.</p><div class="q-opts"><button>Regression</button><button data-ok="1">Classification</button></div><p class="q-why">Two labels: spam / not spam. InThinking's flagged exam mistake.</p></div>
+    <div class="q-item"><p class="q-text">3. A flat's monthly rent from its floor area.</p><div class="q-opts"><button data-ok="1">Regression</button><button>Classification</button></div><p class="q-why">Rent is a continuous number.</p></div>
+    <div class="q-item"><p class="q-text">4. Which of 5 grades (A–E) a student will get.</p><div class="q-opts"><button>Regression</button><button data-ok="1">Classification</button></div><p class="q-why">Grades are categories, even though they are ordered.</p></div>
+    <div class="q-item"><p class="q-text">5. How many minutes a delivery will take.</p><div class="q-opts"><button data-ok="1">Regression</button><button>Classification</button></div><p class="q-why">A time in minutes is continuous.</p></div>
+    <div class="q-item"><p class="q-text">6. Whether a delivery will arrive late.</p><div class="q-opts"><button>Regression</button><button data-ok="1">Classification</button></div><p class="q-why">Late / on time: a label. Same data as Q5, different question.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="q0">0</span> / 6</p>
+</section>
+
+<!-- 5 · Fit the line -->
+<section class="slide" data-section="A4.3.1 Line of best fit" data-time="interactive · 10 min · 17–27">
+  <h2>Fit the line yourself ✏️</h2>
+  <div class="plotgrid">
+    <svg class="plot" id="fitplot" viewBox="0 0 560 400" role="img" aria-label="Scatter plot of test score against hours studied with an adjustable line"></svg>
+    <div class="ctrl">
+      <p style="margin:0">Ten students: hours studied and test score. Move the line until it sits as close to <strong>all</strong> the points as you can.</p>
+      <div class="slider"><label for="mS"><span>slope <b>m</b></span><span id="mV"></span></label><input type="range" id="mS" min="-5" max="15" step="0.5" value="2"></div>
+      <div class="slider"><label for="cS"><span>intercept <b>c</b></span><span id="cV"></span></label><input type="range" id="cS" min="-20" max="60" step="1" value="40"></div>
+      <div class="readout">score = <span id="eqM"></span> × hours + <span id="eqC"></span><br>Total error: <b id="errV"></b><br><span class="muted" id="bestV">Best possible: ?</span></div>
+      <div class="presets"><button id="resToggle">Show distances</button><button id="bestBtn">Show line of best fit</button><button id="fitReset">Reset</button></div>
+    </div>
+  </div>
+  <div class="card amber"><p><strong>The line of best fit</strong> is the one straight line that makes the overall distance to all the points as small as possible. No other straight line sits closer to the data as a whole.</p></div>
+</section>
+
+<!-- 6 · Slope and intercept -->
+<section class="slide" data-section="A4.3.1 Slope and intercept" data-time="8 min · 27–35">
+  <h2>Every number in the equation means something</h2>
+  <p class="big-eq">y = <span class="m">m</span>x + <span class="c">c</span></p>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Slope · m · the engine</p><h3>How much y changes for every 1-unit increase in x</h3><p>Size: how strongly the response reacts. Sign: which way.</p><p>Car price = −100 × age + 5000: a slope of <strong>−100</strong> means the price drops by about <strong>100 for each extra year</strong>.</p></div>
+    <div class="card good"><p class="kicker">Intercept · c · the baseline</p><h3>The predicted y when x = 0</h3><p>Where the line meets the y-axis: the value the model starts from.</p><p>For score against hours, it is the score predicted for a student who did <strong>no revision at all</strong>.</p></div>
+  </div>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Worked example</p><p>A model gives <code>score = 10 × hours + 2</code>. Predict the score after <strong>6 hours</strong>.</p><div class="reveal"><div class="hidden-content"><p>(10 × 6) + 2 = <strong>62%</strong>. The slope turned 6 hours into 60 marks; the intercept added the baseline of 2.</p></div></div></div>
+    <div class="card bad"><p class="kicker">Exam mistake</p><p>"The slope is 10" is <strong>not</strong> an interpretation and scores nothing.</p><p><strong>Say:</strong> each additional <em>hour of study</em> is associated with about <em>10 more marks</em>. Change in the response, per one unit of the predictor, <strong>with units</strong>.</p></div>
+  </div>
+</section>
+
+<!-- 7 · r² explorer -->
+<section class="slide" data-section="A4.3.1 r²" data-time="interactive · 8 min · 35–43">
+  <h2>r²: should we trust the line?</h2>
+  <div class="plotgrid">
+    <svg class="plot" id="r2plot" viewBox="0 0 560 400" role="img" aria-label="Scatter plot whose spread can be changed, with its line of best fit and r-squared value"></svg>
+    <div class="ctrl">
+      <p style="margin:0"><strong>Every</strong> set of points has a line of best fit, even random ones. r² measures how much of the variation in the response the line actually explains.</p>
+      <div class="presets"><button data-r2="4" data-m="7">Predictor: hours studied</button><button data-r2="22" data-m="1">Predictor: attendance</button></div>
+      <div class="slider"><label for="nS"><span>scatter around the line</span><span id="nV"></span></label><input type="range" id="nS" min="0" max="40" step="1" value="10"></div>
+      <div class="readout">r² = <b id="r2V"></b><div class="meter"><i id="r2M"></i></div><span id="r2T"></span></div>
+    </div>
+  </div>
+  <div class="grid cols3 compact">
+    <div class="card"><p><strong>r² = 0</strong>: explains none of the variation. The predictor tells you nothing.</p></div>
+    <div class="card"><p><strong>r² = 0.85</strong>: explains about 85% of the variation. Generally strong.</p></div>
+    <div class="card"><p><strong>r² = 1</strong>: every point on the line. A perfect fit.</p></div>
+  </div>
+</section>
+
+<!-- 8 · r² traps -->
+<section class="slide" data-section="A4.3.1 r²" data-time="4 min · 43–47">
+  <h2>Two things r² is <em>not</em> ⚠️</h2>
+  <div class="grid cols2">
+    <div class="card bad"><p class="kicker">Trap 1</p><h3>"r² = 0.9, so 90% of its predictions are correct."</h3><div class="reveal"><div class="hidden-content"><p><strong>Wrong.</strong> A regression model predicts numbers; almost none are <em>exactly</em> right. r² = 0.9 means the line explains about 90% of the <strong>variation</strong> in the response.</p></div></div></div>
+    <div class="card bad"><p class="kicker">Trap 2</p><h3>"r² is high, so the predictor causes the response."</h3><div class="reveal"><div class="hidden-content"><p><strong>Wrong.</strong> Ice-cream sales and sunburn cases fit a line beautifully. Ice cream does not cause sunburn: hot sunny days drive both. r² measures fit, not cause.</p></div></div></div>
+  </div>
+  <div class="card amber"><p><strong>Safe sentence for the exam:</strong> "An r² of 0.85 means the model explains about 85% of the variation in [response], so the points lie close to the line and the model is a strong predictor."</p></div>
+</section>
+
+<!-- 9 · Quiz -->
+<section class="slide" data-section="A4.3.1 Check" data-time="quiz · 6 min · 47–53">
+  <h2>🎯 Quick check</h2>
+  <div class="quiz2" id="q1">
+    <div class="q-item"><p class="q-text">1. For crop yield predicted from rainfall, the response variable is…</p><div class="q-opts"><button>rainfall</button><button data-ok="1">crop yield</button><button>the slope</button></div><p class="q-why">The response is what you predict; it goes on the y-axis.</p></div>
+    <div class="q-item"><p class="q-text">2. <code>rent = 15 × size + 200</code> (rent in €, size in m²). The slope means…</p><div class="q-opts"><button>rent starts at €15</button><button data-ok="1">each extra m² adds about €15 to the rent</button><button>15 m² flats rent for €200</button></div><p class="q-why">Change in response per one-unit increase in the predictor, with units.</p></div>
+    <div class="q-item"><p class="q-text">3. Using the same model, predict the rent of a 40 m² flat.</p><div class="q-opts"><button>€600</button><button data-ok="1">€800</button><button>€3,600</button><button>€8,015</button></div><p class="q-why">(15 × 40) + 200 = 800. €600 forgets the intercept; €3,600 is 15 × (40 + 200).</p></div>
+    <div class="q-item"><p class="q-text">4. A model has r² = 0.30. This means…</p><div class="q-opts"><button>30% of predictions are right</button><button data-ok="1">it explains about 30% of the variation: a weak fit</button><button>the slope is 0.30</button></div><p class="q-why">r² is the proportion of variation explained.</p></div>
+    <div class="q-item"><p class="q-text">5. The line of best fit is the line that…</p><div class="q-opts"><button>passes through the most points</button><button>joins the first and last points</button><button data-ok="1">minimises the overall distance to all points</button></div><p class="q-why">That is the definition, and what you did on slide 5.</p></div>
+    <div class="q-item"><p class="q-text">6. A negative slope means…</p><div class="q-opts"><button>the model is wrong</button><button data-ok="1">y tends to fall as x rises</button><button>r² is negative</button></div><p class="q-why">The sign gives the direction: car price falls as age rises.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="q1">0</span> / 6</p>
+</section>
+
+<!-- 10 · Model review board -->
+<section class="slide" data-section="Model review board" data-time="activity · 12 min · 53–65">
+  <h2>🔍 Model review board</h2>
+<div class="sortrow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
+    <p style="margin:0">Pairs. For your card: <strong>(1)</strong> interpret the slope with units · <strong>(2)</strong> interpret the intercept: does it make sense? · <strong>(3)</strong> judge r² · <strong>(4)</strong> one warning for whoever uses the model.</p>
+    <div style="text-align:right;flex-shrink:0"><div class="countdown sm" data-secs="480">08:00</div><div class="cd-ctrl" style="justify-content:flex-end"><button data-cd="start" class="primary">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="+60">+1</button></div></div>
+  </div>
+  <div class="grid cols4 compact">
+    <div class="card mcard"><p class="kicker">Card A · phones</p><p class="ex">price (€) = −9 × age (months) + 520<br>r² = 0.88</p><div class="reveal"><div class="hidden-content"><p><strong>Slope:</strong> each extra month of age, about €9 less.</p><p><strong>Intercept:</strong> a brand-new phone is predicted at €520. Sensible.</p><p><strong>r²:</strong> 0.88, strong: age explains about 88% of the variation in price.</p><p><strong>Warning:</strong> at 60 months it predicts −€20. Don't predict far outside the data.</p></div></div></div>
+    <div class="card mcard"><p class="kicker">Card B · kiosk</p><p class="ex">sales/day = 12 × temperature (°C) − 40<br>r² = 0.76</p><div class="reveal"><div class="hidden-content"><p><strong>Slope:</strong> each 1 °C warmer, about 12 more ice creams sold.</p><p><strong>Intercept:</strong> −40 sales at 0 °C. Impossible! The kiosk only has data from warm days, so x = 0 is outside the data.</p><p><strong>r²:</strong> 0.76, fairly strong.</p><p><strong>Warning:</strong> the intercept isn't always meaningful in the real world.</p></div></div></div>
+    <div class="card mcard"><p class="kicker">Card C · school</p><p class="ex">reading score = 6 × shoe size + 3<br>r² = 0.70</p><div class="reveal"><div class="hidden-content"><p><strong>Slope:</strong> one shoe size bigger, about 6 more reading points.</p><p><strong>Intercept:</strong> shoe size 0 → 3 points. Meaningless.</p><p><strong>r²:</strong> 0.70, fairly strong…</p><p><strong>Warning:</strong> big feet don't cause reading! Older children have bigger feet <em>and</em> read better. Age drives both.</p></div></div></div>
+    <div class="card mcard"><p class="kicker">Card D · sleep</p><p class="ex">sleep (h) = −0.4 × screen time (h) + 8.5<br>r² = 0.09</p><div class="reveal"><div class="hidden-content"><p><strong>Slope:</strong> each extra hour of screen time, about 24 minutes less sleep.</p><p><strong>Intercept:</strong> no screen time → 8.5 hours of sleep predicted.</p><p><strong>r²:</strong> 0.09, very weak: screen time explains only about 9% of the variation.</p><p><strong>Warning:</strong> don't make decisions on this line; other factors matter much more.</p></div></div></div>
+  </div>
+</section>
+
+<!-- 11 · Exam practice -->
+<section class="slide" data-section="Exam practice" data-time="on paper · 8 min · 65–73">
+  <h2>Exam practice, on paper, 7 minutes</h2>
+  <div class="card" style="margin-bottom:.8rem"><p style="max-width:none">A café records the daily temperature and its iced-drink sales for one summer. A linear regression model gives <code>sales = 14 × temperature − 60</code> with <strong>r² = 0.81</strong>.</p></div>
+  <div class="grid cols2">
+    <div>
+      <div class="q-item"><p class="q-text">(a) Identify the predictor variable and the response variable. <span class="marks">[2]</span></p></div>
+      <div class="q-item"><p class="q-text">(b) Explain what the slope of the model tells the café manager. <span class="marks">[2]</span></p></div>
+    </div>
+    <div>
+      <div class="q-item"><p class="q-text">(c) Explain what the r² value indicates about the model. <span class="marks">[2]</span></p></div>
+      <div class="q-item"><p class="q-text">(d) The manager says: "Hot weather causes 81% of our sales." Explain why this statement is incorrect. <span class="marks">[2]</span></p></div>
+    </div>
+  </div>
+  <p class="muted">8 marks. Swap with a neighbour to mark when time is up.</p>
+</section>
+
+<!-- 12 · Wrap -->
+<section class="slide" data-section="Wrap · homework" data-time="2 min · 73–75">
+  <h2>Wrap-up and homework</h2>
+  <div class="grid cols2">
+    <div class="card amber"><h3>You can now…</h3><ul class="check">
+      <li>Say why regression predicts a number, not a category</li>
+      <li>Name the predictor (x) and the response (y)</li>
+      <li>Describe the line of best fit</li>
+      <li>Interpret a slope and an intercept, with units</li>
+      <li>Explain what r² measures, and what it doesn't</li>
+    </ul></div>
+    <div>
+      <div class="card"><p class="kicker">Homework · due next HL lesson</p><h3>InThinking A4.3.1</h3><p>1. Read the A4.3.1 eBook page.<br>2. Do the knowledge-check quiz at the bottom of the page.<br>3. Complete the A4.3.1 worksheet, on paper. Every interpretation in a full sentence, with units.</p></div>
+      <div class="card" style="margin-top:1rem"><p class="kicker">Next time</p><p>A4.3.2: when the answer <em>is</em> a category. Classification with k-NN and decision trees.</p></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  const tpanel=document.getElementById('tpanel');
+  const tbody=document.getElementById('tpanel-body');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+', slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='HL · '+(slides[cur].dataset.section||'');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+    const notes=slides[cur].querySelector('.tnotes');
+    if(tbody)tbody.innerHTML=notes?notes.innerHTML:'<p>No notes for this slide.</p>';
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  const notesbtn=document.getElementById('notesbtn');
+  function toggleNotes(){if(!tpanel)return;tpanel.classList.toggle('open');notesbtn.classList.toggle('on',tpanel.classList.contains('open'));}
+  if(notesbtn)notesbtn.addEventListener('click',toggleNotes);
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='t'||e.key==='T'){toggleNotes();}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  const scores={};
+  ['q0','q1'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+  function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});}catch(e){}}
+  document.querySelectorAll('.countdown').forEach(cd=>{
+    const total=+cd.dataset.secs;let left=total,timer=null,end=0;
+    const render=()=>{cd.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');cd.classList.toggle('low',left<=60);};
+    const stop=()=>{clearInterval(timer);timer=null;};
+    cd.parentElement.querySelectorAll('[data-cd]').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.cd;
+      if(a==='start'){if(!timer&&left>0){end=Date.now()+left*1000;timer=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));render();if(!left){stop();beep();}},250);}}
+      else if(a==='pause')stop();
+      else if(a==='reset'){stop();left=total;render();}
+      else{left=Math.max(0,left+ +a);end+=+a*1000;render();}
+    }));
+    render();
+  });
+
+  // shared plotting helpers
+  const fit=pts=>{const n=pts.length,mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+    const m=pts.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/pts.reduce((s,p)=>s+(p[0]-mx)**2,0);return{m,c:my-m*mx,my};};
+  const sse=(pts,m,c)=>pts.reduce((s,p)=>s+(p[1]-(m*p[0]+c))**2,0);
+  function axes(X,Y,xmax,ymax,xstep,ystep,xl,yl){
+    let h='<defs><clipPath id="clip'+xl.length+'"><rect x="55" y="15" width="485" height="335"/></clipPath></defs>';
+    for(let y=0;y<=ymax;y+=ystep)h+=`<line x1="55" x2="540" y1="${Y(y)}" y2="${Y(y)}" stroke="#E3EAF6"/><text x="46" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+    for(let x=0;x<=xmax;x+=xstep)h+=`<text x="${X(x)}" y="370" text-anchor="middle">${x}</text>`;
+    h+=`<line x1="55" x2="55" y1="15" y2="350" stroke="#8C9BAE"/><line x1="55" x2="540" y1="350" y2="350" stroke="#8C9BAE"/>`;
+    h+=`<text x="297" y="392" text-anchor="middle">${xl}</text><text x="60" y="12">${yl}</text>`;
+    return h;
+  }
+
+  // Fit-the-line explorer
+  const fp=document.getElementById('fitplot');
+  if(fp){
+    const pts=[[1,14],[2,20],[3,35],[4,41],[5,49],[6,66],[7,70],[8,79],[9,93],[10,98]];
+    const best=fit(pts),bestE=sse(pts,best.m,best.c);
+    const X=x=>55+x/10*485,Y=y=>350-y/110*335;
+    const $=i=>document.getElementById(i);
+    let showRes=false,showBest=false;
+    function draw(){
+      const m=+$('mS').value,c=+$('cS').value,e=sse(pts,m,c);
+      $('mV').textContent=m;$('cV').textContent=c;$('eqM').textContent=m;$('eqC').textContent=c;
+      $('errV').textContent=Math.round(e).toLocaleString();
+      $('bestV').textContent=showBest?'Best possible: '+Math.round(bestE).toLocaleString()+' (score = '+best.m.toFixed(1)+' × hours + '+best.c.toFixed(1)+')':'Best possible: ?';
+      let h=axes(X,Y,10,100,1,20,'hours studied','test score');
+      h+='<g clip-path="url(#clip13)">';
+      if(showRes)pts.forEach(p=>h+=`<line x1="${X(p[0])}" x2="${X(p[0])}" y1="${Y(p[1])}" y2="${Y(m*p[0]+c)}" stroke="#B54434" stroke-width="2" stroke-dasharray="4 3"/>`);
+      if(showBest)h+=`<line x1="${X(0)}" y1="${Y(best.c)}" x2="${X(10)}" y2="${Y(best.m*10+best.c)}" stroke="#2F7D52" stroke-width="4" opacity=".75"/>`;
+      h+=`<line x1="${X(0)}" y1="${Y(c)}" x2="${X(10)}" y2="${Y(m*10+c)}" stroke="#B97A14" stroke-width="4"/>`;
+      h+=`<circle cx="${X(0)}" cy="${Y(c)}" r="6" fill="#fff" stroke="#B97A14" stroke-width="3"/>`;
+      h+='</g>';
+      pts.forEach(p=>h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#1E3F76"/>`);
+      fp.innerHTML=h;
+    }
+    $('mS').oninput=draw;$('cS').oninput=draw;
+    $('resToggle').onclick=()=>{showRes=!showRes;$('resToggle').textContent=showRes?'Hide distances':'Show distances';draw();};
+    $('bestBtn').onclick=()=>{showBest=true;draw();};
+    $('fitReset').onclick=()=>{showBest=false;showRes=false;$('resToggle').textContent='Show distances';$('mS').value=2;$('cS').value=40;draw();};
+    draw();
+  }
+
+  // r² explorer
+  const rp=document.getElementById('r2plot');
+  if(rp){
+    let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
+    const z=[];for(let i=0;i<24;i++){const u=rnd()||1e-9,v=rnd();z.push(Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v));}
+    const xs=z.map((_,i)=>0.4+i*9.2/23);
+    const X=x=>55+x/10*485,Y=y=>350-y/110*335;
+    const $=i=>document.getElementById(i);
+    let slope=7;
+    function draw(){
+      const k=+$('nS').value;
+      const pts=xs.map((x,i)=>[x,Math.max(2,Math.min(100,slope*x+55-slope*5+k*z[i]))]);
+      const f=fit(pts),r2=Math.max(0,1-sse(pts,f.m,f.c)/pts.reduce((s,p)=>s+(p[1]-f.my)**2,0));
+      $('nV').textContent=k===0?'none':k<8?'low':k<20?'medium':'high';
+      $('r2V').textContent=r2.toFixed(2);
+      $('r2M').style.width=(r2*100)+'%';
+      $('r2T').textContent=r2>=.8?' · strong: points hug the line':r2>=.5?' · moderate':r2>=.2?' · weak':' · very weak: the line explains almost nothing';
+      let h=axes(X,Y,10,100,1,20,'predictor (x)','test score');
+      h+='<g clip-path="url(#clip13)">';
+      h+=`<line x1="${X(0)}" y1="${Y(f.c)}" x2="${X(10)}" y2="${Y(f.m*10+f.c)}" stroke="#2F7D52" stroke-width="4"/>`;
+      h+='</g>';
+      pts.forEach(p=>h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6.5" fill="#1E3F76"/>`);
+      rp.innerHTML=h;
+    }
+    $('nS').oninput=draw;
+    document.querySelectorAll('[data-r2]').forEach(b=>b.onclick=()=>{slope=+b.dataset.m;$('nS').value=b.dataset.r2;draw();});
+    draw();
+  }
+
+  go(0);
+})();
+</script>
+</body></html>
