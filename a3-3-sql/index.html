@@ -1,0 +1,1104 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found]){display:none!important}</style></head><body>
+<title>SELECT * FROM Library · student edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.14.2/sql-asm.min.js"></script>
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --kw:#1E3F76; --str:#2F7D52; --num:#B97A14; --cmt:#7A8797;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:1.2rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  /* chrome */
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;pointer-events:auto;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  .enginechip{position:fixed;top:2.6rem;right:1.4rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);z-index:40}
+  .enginechip.ok{color:var(--good)} .enginechip.err{color:var(--bad)}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  /* teacher notes */
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  /* cards & grids */
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+
+  /* reveal */
+  .reveal{position:relative;cursor:pointer}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+
+  /* code */
+  pre.sql{font-family:var(--mono);font-size:.86em;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.8rem 1rem;margin:.4rem 0 .9rem;overflow-x:auto;white-space:pre}
+  pre.sql .kw{color:var(--kw);font-weight:600}
+  pre.sql .str{color:var(--str)}
+  pre.sql .num{color:var(--num)}
+  pre.sql .cmt{color:var(--cmt);font-style:italic}
+  pre.sql.danger{border-left-color:var(--bad)}
+  pre.sql.big{font-size:1.12em;line-height:1.7;padding:1rem 1.3rem;margin-bottom:1.1rem}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+  .grid.compact .card .mono{font-size:.88em}
+  .line-reveal{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;align-items:start;margin:.4rem 0 1rem}
+  .line-reveal .l{font-family:var(--mono);font-size:.86em;background:var(--card);border:1.5px solid var(--line);border-radius:5px;padding:.35rem .7rem;white-space:pre;cursor:pointer}
+  .line-reveal .l:hover{border-color:var(--blue)}
+  .line-reveal .l.on{border-color:var(--amber);background:var(--amber-wash)}
+  .line-reveal .m{font-size:.9em;color:var(--muted);visibility:hidden;padding-top:.4rem}
+  .line-reveal .m.on{visibility:visible;color:var(--ink)}
+
+  /* data tables */
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.82em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt caption{caption-side:top;text-align:left;font-family:var(--body);font-weight:700;padding:.3rem 0;color:var(--blue-deep)}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt th.pk{background:var(--amber-wash);color:var(--amber)}
+  table.dt th.fk{background:var(--good-wash);color:var(--good)}
+  td.flag{background:var(--bad-wash)}
+  td.new{background:var(--good-wash)}
+  td.null{color:var(--muted);font-style:italic}
+  tr.gone td{opacity:.35;text-decoration:line-through}
+  .legend{display:flex;gap:1rem;font-size:.8em;font-family:var(--mono);margin:.2rem 0 .8rem}
+  .legend span{padding:.15rem .5rem;border-radius:3px}
+  .lg-pk{background:var(--amber-wash);color:var(--amber)}
+  .lg-fk{background:var(--good-wash);color:var(--good)}
+  .lg-bad{background:var(--bad-wash);color:var(--bad)}
+  .lg-new{background:var(--good-wash);color:var(--good)}
+
+  /* quizzes */
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink)}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.92em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+
+  /* stepper */
+  .stepper{margin:.4rem 0 1rem}
+  .step-panes>div{display:none}
+  .step-panes>div.on{display:block}
+  .step-ctrl{display:flex;gap:.5rem;align-items:center;margin-bottom:.8rem;flex-wrap:wrap}
+  .step-ctrl button{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .step-ctrl button.ghost{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .step-ctrl .steplabel{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+
+  /* countdown */
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(3rem,7vw,5.5rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.42rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:.15rem}
+  .pill.ddl{border-color:var(--amber);color:var(--amber);background:var(--amber-wash)}
+  .pill.dml{border-color:var(--good);color:var(--good);background:var(--good-wash)}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+
+  .erd-svg{max-width:100%;height:auto}
+  .flowline{stroke:var(--blue);stroke-width:2;fill:none}
+  .ent{fill:var(--card);stroke:var(--blue-deep);stroke-width:2}
+  .ent-title{font:700 15px var(--display);fill:var(--blue-deep)}
+  .ent-attr{font:12px var(--mono);fill:var(--ink)}
+
+  /* ===== SQL sandbox ===== */
+  .sandbox{display:grid;grid-template-columns:minmax(15rem,1fr) 2.4fr;gap:1rem;margin:.4rem 0 1rem;align-items:start}
+  .slide.sb-slide{padding-top:3.4rem}
+  .slide.sb-slide h2{margin-bottom:.4rem}
+  .slide.sb-slide>p{margin-bottom:.3rem;font-size:.95em}
+  .sb-tasks{display:flex;flex-direction:column;gap:.5rem}
+  .sb-tasklist{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tasklist button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .65rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+  .sb-tasklist button.cur{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-deep)}
+  .sb-tasklist button.done{border-color:var(--good);background:var(--good-wash);color:var(--good)}
+  .sb-prompt{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+  .sb-prompt .kicker{margin-bottom:.3rem}
+  .sb-prompt p{margin-bottom:.4rem;font-size:.95em}
+  .sb-hint{display:none;font-size:.88em;color:var(--muted);border-left:3px solid var(--amber);padding-left:.7rem;margin-top:.5rem}
+  .sb-hint.on{display:block}
+  .sb-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tools button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.82em;color:var(--ink)}
+  .sb-tools button:hover{border-color:var(--blue)}
+  .sb-editor textarea{width:100%;min-height:13rem;font-family:var(--mono);font-size:.9em;line-height:1.5;padding:.7rem .9rem;border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;tab-size:2}
+  .sb-editor textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  .sb-run{display:flex;gap:.5rem;align-items:center;margin:.5rem 0;flex-wrap:wrap}
+  .sb-run button{border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .sb-run .run{background:var(--blue);color:#fff}
+  .sb-run .check{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .sb-run .stat{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+  .sb-out{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.6rem .8rem;min-height:5rem;max-height:38vh;overflow:auto}
+  .sb-out .msg{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:.4rem}
+  .sb-out .msg.err{color:var(--bad);white-space:pre-wrap}
+  .sb-out .msg.ok{color:var(--good)}
+  .sb-out .msg.warn{color:var(--amber)}
+  .sb-out table.dt{font-size:.78em}
+  .sb-schema{display:none;font-family:var(--mono);font-size:.74rem;line-height:1.6;background:var(--blue-wash);border-radius:6px;padding:.6rem .8rem;color:var(--blue-deep);white-space:pre-wrap}
+  .sb-schema.on{display:block}
+  .sb-schema b{color:var(--amber)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4{grid-template-columns:1fr}
+    .sandbox{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+    .line-reveal{grid-template-columns:1fr}
+  }
+</style>
+
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A3.3 · Database programming</span>
+  <span class="timechip" id="timechip">90 min</span>
+</div>
+<span class="enginechip" id="enginechip">SQL engine · loading…</span>
+<div class="counter" id="counter">1 / 25</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- ============ 0 TITLE ============ -->
+<section class="slide" data-section="Welcome" data-time="90 min lesson">
+  <p class="kicker">IB DP Computer Science · Theme A3 Databases · SL</p>
+  <h1>A3.3 Database Programming<br><span class="accent">Talking to the database in SQL</span></h1>
+  <p class="lead">Last lesson you drew the blueprint of a library database. Today we build it, fill it, question it and change it, using the language every relational database on Earth understands: <strong>SQL</strong>. Every query you write today runs for real, inside this deck.</p>
+  <table class="agenda">
+    <tr><td class="t">0–5</td><td>One line, every row: the missing WHERE</td><td class="s">hook</td></tr>
+    <tr><td class="t">5–15</td><td>DDL vs DML: two kinds of SQL</td><td class="s">A3.3.1</td></tr>
+    <tr><td class="t">15–27</td><td>SELECT on one table: WHERE · LIKE · BETWEEN · ORDER BY</td><td class="s">A3.3.2</td></tr>
+    <tr><td class="t">27–50</td><td>Two tables: JOINs</td><td class="s">A3.3.2</td></tr>
+    <tr><td class="t">50–66</td><td>Changing data: INSERT · UPDATE · DELETE · indexes</td><td class="s">A3.3.3</td></tr>
+    <tr><td class="t">66–80</td><td>The Query Gauntlet</td><td class="s">challenge</td></tr>
+    <tr><td class="t">80–90</td><td>Exit ticket + homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen · click the bottom bar to jump · in a query box, ⌘/Ctrl + Enter runs the query</p>
+</section>
+
+<!-- ============ 1 HOOK ============ -->
+<section class="slide" data-section="Hook" data-time="5 min · 0–5">
+  <h2>One line of SQL. What does it do? 🤔</h2>
+  <p class="lead">A new intern at a school wants to move <strong>Jonas Berg</strong> up to Grade 12. They type this and press Enter:</p>
+  <pre class="sql danger">UPDATE Students SET Grade = 12;</pre>
+  <p>Vote before anyone clicks: <strong>A)</strong> only Jonas changes &nbsp;·&nbsp; <strong>B)</strong> an error, no student named &nbsp;·&nbsp; <strong>C)</strong> something worse.</p>
+  <div class="grid cols2">
+    <div class="dt-wrap"><table class="dt" id="hookBefore"><caption>Students — before</caption>
+      <tr><th class="pk">StudentID</th><th>FirstName</th><th>LastName</th><th>Grade</th></tr>
+      <tr><td>1001</td><td>Amara</td><td>Lopez</td><td>12</td></tr>
+      <tr><td>1002</td><td>Jonas</td><td>Berg</td><td>11</td></tr>
+      <tr><td>1003</td><td>Elina</td><td>Chen</td><td>10</td></tr>
+      <tr><td>1004</td><td>Isa</td><td>Ahmed</td><td>11</td></tr>
+      <tr><td>1005</td><td>Kai</td><td>Smith</td><td>9</td></tr>
+    </table></div>
+    <div>
+      <div class="sb-run"><button class="run" id="hookRun">▶ Run it for real</button><span class="stat" id="hookStat">runs against the deck's live SQLite database</span></div>
+      <div class="sb-out" id="hookOut"><p class="msg">Result appears here.</p></div>
+    </div>
+  </div>
+  <div class="card bad reveal"><div class="hidden-content"><h3>C. Every student is now in Grade 12.</h3><p>There is no <code>WHERE</code>, so the change applies to <strong>every row</strong>. No warning, no error, no undo button. The only ways back are a backup or a transaction you haven't committed yet. Today's lesson ends with you never making this mistake, and starting with what SQL actually is.</p></div></div>
+</section>
+
+<!-- ============ 2 WHAT IS SQL ============ -->
+<section class="slide" data-section="Hook" data-time="2 min">
+  <h2>From blueprint to building: where SQL fits</h2>
+  <div class="grid cols3">
+    <div class="card"><p class="kicker">Last lesson · A3.2</p><h3>Design</h3><p>ERD → tables, keys, datatypes, 3NF. A drawing on paper.</p></div>
+    <div class="card amber"><p class="kicker">Today · A3.3</p><h3>Build, fill, ask, change</h3><p><strong>SQL</strong> (Structured Query Language) turns the drawing into real tables and lets you put data in, get answers out, and fix what's wrong.</p></div>
+    <div class="card"><p class="kicker">Where it runs</p><h3>An RDBMS</h3><p>MySQL, PostgreSQL, SQLite, Oracle, SQL Server. This deck runs <strong>SQLite</strong> inside your browser.</p></div>
+  </div>
+  <div class="card reveal"><div class="hidden-content"><h3>SQL is <em>declarative</em></h3><p>You say <strong>what</strong> you want, not <strong>how</strong> to get it. "Give me every book published before 1960" — not "open the file, loop over rows, compare each year…". The database works out the how. That's why SQL reads almost like English.</p></div></div>
+</section>
+
+<!-- ============ 3 DDL vs DML ============ -->
+<section class="slide" data-section="A3.3.1 DDL vs DML" data-time="10 min · 5–15">
+  <p class="kicker">A3.3.1 · Outline the differences between data language types within SQL</p>
+  <h2>Two kinds of SQL: <span class="accent">DDL</span> changes tables, <span class="accent">DML</span> changes rows</h2>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Data Definition Language</p><h3>DDL — the structure</h3>
+      <p><span class="pill ddl">CREATE TABLE</span> <span class="pill ddl">ALTER TABLE</span> <span class="pill ddl">DROP TABLE</span> <span class="pill ddl">CREATE INDEX</span></p>
+      <p>Defines the <strong>schema</strong>: tables, columns, datatypes, keys, indexes. "Build a new drawer in the filing cabinet labeled <em>Courses</em>."</p>
+      <p>Runs at set-up time or when the design changes. Takes effect immediately.</p></div>
+    <div class="card"><p class="kicker">Data Manipulation Language</p><h3>DML — the data inside</h3>
+      <p><span class="pill dml">SELECT</span> <span class="pill dml">INSERT INTO</span> <span class="pill dml">UPDATE … SET</span> <span class="pill dml">DELETE FROM</span></p>
+      <p>Works on <strong>rows</strong> inside those tables: read, add, change, remove. "Put a new folder in the <em>Students</em> drawer."</p>
+      <p>Runs every day, all day. Often grouped into transactions that can be rolled back before <code>COMMIT</code>.</p></div>
+  </div>
+  <div class="dt-wrap"><table class="dt">
+    <tr><th>Feature</th><th>DDL</th><th>DML</th></tr>
+    <tr><td>Purpose</td><td>Define the schema (structure)</td><td>Manipulate data within the schema</td></tr>
+    <tr><td>Acts on</td><td>Tables, indexes, views, databases</td><td>Rows (records) in tables</td></tr>
+    <tr><td>Operations</td><td>Create, alter, delete objects</td><td>Insert, retrieve, update, delete rows</td></tr>
+    <tr><td>Keywords</td><td>CREATE, ALTER, DROP</td><td>SELECT, INSERT, UPDATE, DELETE</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 4 CREATE TABLE LINE REVEAL ============ -->
+<section class="slide" data-section="A3.3.1 DDL vs DML" data-time="A3.3.1">
+  <h2>DDL in action: building last week's Books table</h2>
+  <p>This is the <code>Books</code> table from the library model answer, written as SQL. <strong>Click each line</strong> to see what it does.</p>
+  <div class="line-reveal" id="ddlLines">
+    <div class="l">CREATE TABLE Books (</div><div class="m">DDL: make a new, empty table called Books. The columns come in the brackets.</div>
+    <div class="l">  BookID INTEGER PRIMARY KEY,</div><div class="m">Column name + datatype + constraint. PRIMARY KEY = unique, NOT NULL, identifies the row. (Last lesson's 🔑.)</div>
+    <div class="l">  Title VARCHAR(100) NOT NULL,</div><div class="m">Text up to 100 characters; NOT NULL means a book must have a title.</div>
+    <div class="l">  ISBN VARCHAR(13) UNIQUE,</div><div class="m">Text (leading zeros, hyphens — never arithmetic). UNIQUE: no two books share an ISBN.</div>
+    <div class="l">  PublicationYear INTEGER,</div><div class="m">A whole number; we'll compare and sort on it later.</div>
+    <div class="l">  AuthorID INTEGER,</div><div class="m">The foreign key column: which author wrote it.</div>
+    <div class="l">  FOREIGN KEY (AuthorID) REFERENCES Authors(AuthorID)</div><div class="m">Referential integrity: AuthorID must match an existing Authors row. The 🔗 from A3.2.4, enforced.</div>
+    <div class="l">);</div><div class="m">Every SQL statement ends with a semicolon.</div>
+  </div>
+  <div class="grid cols2">
+    <div class="card"><h3>Changing the structure later</h3><pre class="sql">ALTER TABLE Books ADD Genre VARCHAR(40);</pre><p class="muted">Existing rows keep their data; the new column starts empty (NULL).</p></div>
+    <div class="card"><h3>Removing the whole table</h3><pre class="sql">DROP TABLE Books;</pre><p class="muted">Structure <em>and</em> every row are gone. Not the same as DELETE (which we'll meet in A3.3.3).</p></div>
+  </div>
+</section>
+
+<!-- ============ 5 DDL/DML SORTER ============ -->
+<section class="slide" data-section="A3.3.1 DDL vs DML" data-time="activity · 4 min">
+  <h2>🎯 DDL or DML?</h2>
+  <p>Whole class votes (D-D-L on one hand, D-M-L on the other), then one person clicks.</p>
+  <div id="sorter">
+    <div class="q-item"><p class="q-text"><code>INSERT INTO Members (FirstName, LastName) VALUES ('Omar', 'Haddad');</code></p><div class="q-opts"><button>DDL</button><button data-ok="1">DML</button></div><p class="q-why">Adds a row. Rows = data = DML.</p></div>
+    <div class="q-item"><p class="q-text"><code>DROP TABLE Loans;</code></p><div class="q-opts"><button data-ok="1">DDL</button><button>DML</button></div><p class="q-why">Removes the table itself (structure + data). DDL.</p></div>
+    <div class="q-item"><p class="q-text"><code>DELETE FROM Loans WHERE LoanID = 7;</code></p><div class="q-opts"><button>DDL</button><button data-ok="1">DML</button></div><p class="q-why">Removes one row; the Loans table still exists. DML. (DROP vs DELETE is the exam trap.)</p></div>
+    <div class="q-item"><p class="q-text"><code>ALTER TABLE Members ADD Email VARCHAR(255);</code></p><div class="q-opts"><button data-ok="1">DDL</button><button>DML</button></div><p class="q-why">Changes the structure (a new column). DDL.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT Title FROM Books WHERE PublicationYear &lt; 1960;</code></p><div class="q-opts"><button>DDL</button><button data-ok="1">DML</button></div><p class="q-why">Retrieves data. SELECT is DML even though it changes nothing.</p></div>
+    <div class="q-item"><p class="q-text"><code>CREATE INDEX idx_isbn ON Books (ISBN);</code></p><div class="q-opts"><button data-ok="1">DDL</button><button>DML</button></div><p class="q-why">An index is a database object, not a row. Creating one is DDL.</p></div>
+    <div class="q-item"><p class="q-text"><code>UPDATE Loans SET ReturnDate = '2026-09-03' WHERE LoanID = 3;</code></p><div class="q-opts"><button>DDL</button><button data-ok="1">DML</button></div><p class="q-why">Changes values in an existing row. DML.</p></div>
+    <div class="q-item"><p class="q-text">"Give an application used by ordinary staff DML access but not DDL access." Why?</p><div class="q-opts"><button data-ok="1">Staff change data daily; only admins should reshape the structure</button><button>DDL is slower</button><button>DML cannot damage data</button></div><p class="q-why">Staff need to add/edit/read records; letting them DROP or ALTER tables risks the whole system. (A 3-mark Growhall practice question.)</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="sorter">0</span> / 8</p>
+</section>
+
+<!-- ============ 6 SELECT ANATOMY ============ -->
+<section class="slide" data-section="A3.3.2 Queries" data-time="12 min · 15–27">
+  <p class="kicker">A3.3.2 · Construct queries in SQL</p>
+  <h2>Anatomy of a SELECT</h2>
+  <pre class="sql big">SELECT   Title, PublicationYear      -- which columns (or * for all)
+FROM     Books                       -- which table
+WHERE    PublicationYear &lt; 1960      -- which rows (a condition)
+ORDER BY PublicationYear DESC;       -- what order (ASC is the default)</pre>
+  <div class="grid cols3 compact">
+    <div class="card"><p class="kicker">Relational operators</p><p class="mono">= &nbsp;&lt;&gt; (or !=) &nbsp;&lt; &nbsp;&gt; &nbsp;&lt;= &nbsp;&gt;=</p><p class="muted">Compare a column with a value or another column.</p></div>
+    <div class="card"><p class="kicker">Logical operators</p><p class="mono">AND &nbsp;OR &nbsp;NOT</p><p class="muted">Combine conditions. <code>NOT City = 'Manchester'</code> keeps everything that doesn't match.</p></div>
+    <div class="card"><p class="kicker">Ranges</p><p class="mono">BETWEEN 1945 AND 1969</p><p class="muted"><strong>Inclusive</strong> of both ends. Numbers, dates and text.</p></div>
+    <div class="card"><p class="kicker">Pattern matching</p><p class="mono">LIKE 'A%' &nbsp; LIKE '%Tea%' &nbsp; LIKE 'B_b_'</p><p class="muted"><code>%</code> = any run of characters (even none). <code>_</code> = exactly one character.</p></div>
+    <div class="card"><p class="kicker">Only unique rows</p><p class="mono">SELECT DISTINCT Nationality FROM Authors;</p><p class="muted">Without DISTINCT, "American" appears once per American author.</p></div>
+    <div class="card"><p class="kicker">Quotes</p><p class="mono">LastName = 'Orwell' &nbsp; PublicationYear = 1949</p><p class="muted">Text in single quotes, numbers bare. Keywords aren't case-sensitive; <code>'Orwell'</code> usually is.</p></div>
+  </div>
+</section>
+
+<!-- ============ 7 THE LIBRARY DATA ============ -->
+<section class="slide" data-section="A3.3.2 Queries" data-time="A3.3.2">
+  <h2>Your data: the library, built and filled</h2>
+  <p>Last week's model answer, now real. Four tables, keys as designed. Today is 2026-09-03: some loans are still out, some are <strong>overdue</strong>.</p>
+  <div class="legend"><span class="lg-pk">PK</span><span class="lg-fk">FK</span></div>
+  <div class="grid cols2">
+    <div class="dt-wrap"><table class="dt"><caption>Authors</caption>
+      <tr><th class="pk">AuthorID</th><th>FirstName</th><th>LastName</th><th>Nationality</th></tr>
+      <tr><td>1</td><td>George</td><td>Orwell</td><td>British</td></tr>
+      <tr><td>2</td><td>Harper</td><td>Lee</td><td>American</td></tr>
+      <tr><td>3</td><td>Chimamanda</td><td>Adichie</td><td>Nigerian</td></tr>
+      <tr><td>4</td><td>Haruki</td><td>Murakami</td><td>Japanese</td></tr>
+      <tr><td>5</td><td>Ursula</td><td>Le Guin</td><td>American</td></tr>
+      <tr><td>6</td><td>Nikos</td><td>Kazantzakis</td><td>Greek</td></tr>
+    </table></div>
+    <div class="dt-wrap"><table class="dt"><caption>Books</caption>
+      <tr><th class="pk">BookID</th><th>Title</th><th>PublicationYear</th><th class="fk">AuthorID</th></tr>
+      <tr><td>1</td><td>1984</td><td>1949</td><td>1</td></tr>
+      <tr><td>2</td><td>Animal Farm</td><td>1945</td><td>1</td></tr>
+      <tr><td>3</td><td>To Kill a Mockingbird</td><td>1960</td><td>2</td></tr>
+      <tr><td>4</td><td>Half of a Yellow Sun</td><td>2006</td><td>3</td></tr>
+      <tr><td>5</td><td>Americanah</td><td>2013</td><td>3</td></tr>
+      <tr><td>6</td><td>Kafka on the Shore</td><td>2002</td><td>4</td></tr>
+      <tr><td>7</td><td>Norwegian Wood</td><td>1987</td><td>4</td></tr>
+      <tr><td>8</td><td>A Wizard of Earthsea</td><td>1968</td><td>5</td></tr>
+      <tr><td>9</td><td>The Left Hand of Darkness</td><td>1969</td><td>5</td></tr>
+      <tr><td>10</td><td>Zorba the Greek</td><td>1946</td><td>6</td></tr>
+    </table></div>
+    <div class="dt-wrap"><table class="dt"><caption>Members</caption>
+      <tr><th class="pk">MemberID</th><th>FirstName</th><th>LastName</th><th>Phone</th></tr>
+      <tr><td>1</td><td>Maria</td><td>Kostas</td><td>07911 000101</td></tr>
+      <tr><td>2</td><td>Leo</td><td>Petrov</td><td>07911 000102</td></tr>
+      <tr><td>3</td><td>Ana</td><td>Rios</td><td>07911 000103</td></tr>
+      <tr><td>4</td><td>Sam</td><td>Okafor</td><td>07911 000104</td></tr>
+      <tr><td>5</td><td>Yuki</td><td>Tanaka</td><td>07911 000105</td></tr>
+      <tr><td>6</td><td>Omar</td><td>Haddad</td><td>07911 000106</td></tr>
+    </table></div>
+    <div class="dt-wrap"><table class="dt"><caption>Loans</caption>
+      <tr><th class="pk">LoanID</th><th class="fk">BookID</th><th class="fk">MemberID</th><th>LoanDate</th><th>DueDate</th><th>ReturnDate</th></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>2026-08-20</td><td>2026-09-03</td><td>2026-08-30</td></tr>
+      <tr><td>2</td><td>4</td><td>1</td><td>2026-08-25</td><td>2026-09-08</td><td class="null">NULL</td></tr>
+      <tr><td>3</td><td>3</td><td>2</td><td>2026-08-10</td><td>2026-08-24</td><td class="null">NULL</td></tr>
+      <tr><td>4</td><td>6</td><td>3</td><td>2026-08-28</td><td>2026-09-11</td><td class="null">NULL</td></tr>
+      <tr><td>5</td><td>10</td><td>4</td><td>2026-08-01</td><td>2026-08-15</td><td>2026-08-14</td></tr>
+      <tr><td>6</td><td>2</td><td>4</td><td>2026-08-18</td><td>2026-09-01</td><td class="null">NULL</td></tr>
+      <tr><td>7</td><td>8</td><td>5</td><td>2026-08-29</td><td>2026-09-12</td><td class="null">NULL</td></tr>
+      <tr><td>8</td><td>5</td><td>2</td><td>2026-08-30</td><td>2026-09-13</td><td class="null">NULL</td></tr>
+      <tr><td>9</td><td>9</td><td>3</td><td>2026-07-15</td><td>2026-07-29</td><td>2026-07-28</td></tr>
+      <tr><td>10</td><td>7</td><td>5</td><td>2026-08-05</td><td>2026-08-19</td><td>2026-08-19</td></tr>
+    </table></div>
+  </div>
+  <p class="muted">Books also has an ISBN column and Members an Address column (hidden here for space). <strong>NULL</strong> = no value yet: the book is still out.</p>
+</section>
+
+<!-- ============ 8 SANDBOX 1 ============ -->
+<section class="slide sb-slide" data-section="A3.3.2 Queries" data-time="sandbox · 8 min">
+  <h2>🧪 Sandbox 1: one table at a time</h2>
+  <p>Pick a task, write the query, <strong>Run</strong> to see the rows, <strong>Check</strong> to test it against the answer. Column names in your output don't matter; the rows do.</p>
+  <div class="sandbox" data-sb="single"></div>
+</section>
+
+<!-- ============ 9 PREDICT ============ -->
+<section class="slide" data-section="A3.3.2 Queries" data-time="activity · 4 min">
+  <h2>🎯 Predict the output</h2>
+  <p>No running allowed: reason it out first, then click.</p>
+  <div id="predict">
+    <div class="q-item"><p class="q-text"><code>SELECT LastName FROM Authors WHERE LastName LIKE 'L%';</code> returns…</p><div class="q-opts"><button>Lee</button><button data-ok="1">Lee, Le Guin</button><button>Lee, Le Guin, Orwell</button><button>Nothing</button></div><p class="q-why">'L%' = starts with L, then anything. Both Lee and Le Guin qualify.</p></div>
+    <div class="q-item"><p class="q-text"><code>WHERE Title LIKE '____'</code> (four underscores) matches…</p><div class="q-opts"><button>Any title containing 4 letters</button><button data-ok="1">Titles that are exactly 4 characters: "1984"</button><button>Titles starting with 4 letters</button></div><p class="q-why">Each _ is exactly one character, no % so nothing else is allowed. Only "1984" is exactly 4 characters.</p></div>
+    <div class="q-item"><p class="q-text"><code>WHERE PublicationYear BETWEEN 1960 AND 1969</code> — how many books?</p><div class="q-opts"><button>2</button><button data-ok="1">3</button><button>4</button></div><p class="q-why">Inclusive: 1960 (Mockingbird), 1968 (Earthsea), 1969 (Left Hand). Three.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT Title FROM Books WHERE AuthorID &lt;&gt; 1 AND PublicationYear &lt; 1950;</code></p><div class="q-opts"><button>1984, Animal Farm</button><button data-ok="1">Zorba the Greek</button><button>Nothing</button></div><p class="q-why">&lt;&gt; means not equal. Not Orwell AND before 1950 leaves only Zorba (1946).</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT Title FROM Books ORDER BY PublicationYear;</code> — first row?</p><div class="q-opts"><button>Americanah (2013)</button><button data-ok="1">Animal Farm (1945)</button><button>1984 (BookID 1)</button></div><p class="q-why">ORDER BY defaults to ascending, so the oldest year comes first. Without ORDER BY the order is not guaranteed.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="predict">0</span> / 5</p>
+</section>
+
+<!-- ============ 10 WHY JOIN ============ -->
+<section class="slide" data-section="A3.3.2 JOINs" data-time="23 min · 27–50">
+  <p class="kicker">A3.3.2 · Construct queries between two tables</p>
+  <h2>"Which books did Orwell write?" — the answer lives in two tables</h2>
+  <div class="card">
+    <svg class="erd-svg" viewBox="0 0 900 250" role="img" aria-label="Books references Authors through AuthorID: each book has exactly one author; an author has zero or many books">
+      <rect x="20" y="30" width="330" height="150" rx="6" class="ent"/>
+      <text x="35" y="55" class="ent-title">BOOKS</text>
+      <text x="35" y="82" class="ent-attr" fill="#B97A14">BookID</text><text x="100" y="82" class="ent-attr">Title</text><text x="280" y="82" class="ent-attr" fill="#2F7D52">AuthorID</text>
+      <text x="35" y="104" class="ent-attr">1</text><text x="100" y="104" class="ent-attr">1984</text><text x="280" y="104" class="ent-attr">1</text>
+      <text x="35" y="126" class="ent-attr">2</text><text x="100" y="126" class="ent-attr">Animal Farm</text><text x="280" y="126" class="ent-attr">1</text>
+      <text x="35" y="148" class="ent-attr">3</text><text x="100" y="148" class="ent-attr">To Kill a Mockingbird</text><text x="280" y="148" class="ent-attr">2</text>
+      <text x="35" y="170" class="ent-attr">…</text>
+      <rect x="550" y="30" width="330" height="150" rx="6" class="ent"/>
+      <text x="565" y="55" class="ent-title">AUTHORS</text>
+      <text x="565" y="82" class="ent-attr" fill="#B97A14">AuthorID</text><text x="650" y="82" class="ent-attr">FirstName</text><text x="760" y="82" class="ent-attr">LastName</text>
+      <text x="565" y="104" class="ent-attr">1</text><text x="650" y="104" class="ent-attr">George</text><text x="760" y="104" class="ent-attr">Orwell</text>
+      <text x="565" y="126" class="ent-attr">2</text><text x="650" y="126" class="ent-attr">Harper</text><text x="760" y="126" class="ent-attr">Lee</text>
+      <text x="565" y="148" class="ent-attr">3</text><text x="650" y="148" class="ent-attr">Chimamanda</text><text x="760" y="148" class="ent-attr">Adichie</text>
+      <text x="565" y="170" class="ent-attr">…</text>
+      <line x1="350" y1="100" x2="550" y2="100" class="flowline"/>
+      <line x1="366" y1="100" x2="350" y2="88" class="flowline"/><line x1="366" y1="100" x2="350" y2="112" class="flowline"/><circle cx="380" cy="100" r="6" class="flowline"/>
+      <line x1="530" y1="90" x2="530" y2="110" class="flowline"/><line x1="540" y1="90" x2="540" y2="110" class="flowline"/>
+      <text x="395" y="88" class="ent-attr" fill="#2B5CAD">Books.AuthorID = Authors.AuthorID</text>
+      <text x="395" y="125" class="ent-attr" fill="#B97A14">FK  ──────────  PK</text>
+      <text x="30" y="205" class="ent-attr">Read both ways: each book has exactly one author · an author has zero or many books.</text>
+      <text x="30" y="225" class="ent-attr">3NF put the author's name in ONE place. A JOIN follows the foreign key to rebuild the full picture on demand.</text>
+    </svg>
+  </div>
+  <p class="lead">Two tables, one shared column. <strong>JOIN</strong> lines up rows from both where that column matches.</p>
+</section>
+
+<!-- ============ 11 INNER JOIN ANATOMY ============ -->
+<section class="slide" data-section="A3.3.2 JOINs" data-time="A3.3.2">
+  <h2>INNER JOIN: rows that match on both sides</h2>
+  <pre class="sql">SELECT   b.Title, a.LastName            -- columns from BOTH tables, prefixed
+FROM     Books b                          -- first table, alias b
+INNER JOIN Authors a                      -- second table, alias a
+      ON b.AuthorID = a.AuthorID          -- the matching rule: FK = PK
+WHERE    a.LastName = 'Orwell'            -- filter as usual
+ORDER BY b.PublicationYear;               -- sort as usual</pre>
+  <div class="grid cols3">
+    <div class="card"><h3>ON = the relationship</h3><p>Almost always <strong>foreign key = primary key</strong>. Get this wrong and you get either nothing or everything paired with everything.</p></div>
+    <div class="card"><h3>Prefix the columns</h3><p><code>b.Title</code>, <code>a.LastName</code>. Compulsory when both tables have a column with the same name (like AuthorID); good manners otherwise.</p></div>
+    <div class="card"><h3>Aliases are optional</h3><p><code>Books b</code> just saves typing. <code>FROM Books INNER JOIN Authors ON Books.AuthorID = Authors.AuthorID</code> is identical.</p></div>
+  </div>
+  <div class="dt-wrap"><table class="dt"><caption>Result</caption>
+    <tr><th>Title</th><th>LastName</th></tr>
+    <tr><td>Animal Farm</td><td>Orwell</td></tr>
+    <tr><td>1984</td><td>Orwell</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 12 JOIN TYPES STEPPER ============ -->
+<section class="slide" data-section="A3.3.2 JOINs" data-time="A3.3.2">
+  <h2>Four JOINs, one question: <em>whose unmatched rows survive?</em></h2>
+  <p>Bubble-tea shop (the tables from your eBook). Esra has never ordered. Order 108 points at customer 9, who doesn't exist.</p>
+  <div class="stepper" id="joinstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <h3>The two tables</h3>
+        <div class="grid cols2">
+          <div class="dt-wrap"><table class="dt"><caption>Customers</caption>
+            <tr><th class="pk">CustomerID</th><th>Name</th><th>City</th></tr>
+            <tr><td>1</td><td>Amara</td><td>London</td></tr><tr><td>2</td><td>Bilal</td><td>Manchester</td></tr><tr><td>3</td><td>Chen</td><td>London</td></tr><tr><td>4</td><td>Diego</td><td>Bristol</td></tr><tr><td>5</td><td class="flag">Esra</td><td>Manchester</td></tr>
+          </table></div>
+          <div class="dt-wrap"><table class="dt"><caption>Orders</caption>
+            <tr><th class="pk">OrderID</th><th class="fk">CustomerID</th><th>Drink</th><th>Price</th></tr>
+            <tr><td>101</td><td>1</td><td>Taro Milk Tea</td><td>5.20</td></tr><tr><td>102</td><td>1</td><td>Matcha Latte</td><td>5.80</td></tr><tr><td>103</td><td>2</td><td>Brown Sugar Boba</td><td>4.90</td></tr><tr><td>104</td><td>3</td><td>Taro Slush</td><td>6.40</td></tr><tr><td>105</td><td>3</td><td>Mango Green Tea</td><td>5.50</td></tr><tr><td>106</td><td>4</td><td>Matcha Latte</td><td>5.80</td></tr><tr><td>107</td><td>3</td><td>Brown Sugar Boba</td><td>4.90</td></tr><tr><td>108</td><td class="flag">9</td><td>Lychee Tea</td><td>5.00</td></tr>
+          </table></div>
+        </div>
+        <p>Two "orphans": a customer with no orders, and an order with no customer. Watch what each JOIN does with them.</p>
+      </div>
+      <div>
+        <h3>INNER JOIN — matches only</h3>
+        <pre class="sql">SELECT c.Name, o.Drink FROM Customers c INNER JOIN Orders o ON c.CustomerID = o.CustomerID;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>Name</th><th>Drink</th></tr>
+          <tr><td>Amara</td><td>Taro Milk Tea</td></tr><tr><td>Amara</td><td>Matcha Latte</td></tr><tr><td>Bilal</td><td>Brown Sugar Boba</td></tr><tr><td>Chen</td><td>Taro Slush</td></tr><tr><td>Chen</td><td>Mango Green Tea</td></tr><tr><td>Chen</td><td>Brown Sugar Boba</td></tr><tr><td>Diego</td><td>Matcha Latte</td></tr></table></div>
+        <p><strong>Esra vanishes. Order 108 vanishes.</strong> 7 rows. Use it when you only want things that exist on both sides.</p>
+      </div>
+      <div>
+        <h3>LEFT JOIN — everything from the left table, matched or not</h3>
+        <pre class="sql">SELECT c.Name, o.Drink FROM Customers c LEFT JOIN Orders o ON c.CustomerID = o.CustomerID;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>Name</th><th>Drink</th></tr>
+          <tr><td>Amara</td><td>Taro Milk Tea</td></tr><tr><td>Amara</td><td>Matcha Latte</td></tr><tr><td>Bilal</td><td>Brown Sugar Boba</td></tr><tr><td>Chen</td><td>Taro Slush</td></tr><tr><td>Chen</td><td>Mango Green Tea</td></tr><tr><td>Chen</td><td>Brown Sugar Boba</td></tr><tr><td>Diego</td><td>Matcha Latte</td></tr><tr><td class="new">Esra</td><td class="null">NULL</td></tr></table></div>
+        <p><strong>Esra is back, with NULL for the drink.</strong> "Left" = the table named first (Customers). This is how you find customers who never ordered: <code>WHERE o.OrderID IS NULL</code>.</p>
+      </div>
+      <div>
+        <h3>RIGHT JOIN — everything from the right table</h3>
+        <pre class="sql">SELECT c.Name, o.OrderID, o.Drink FROM Customers c RIGHT JOIN Orders o ON c.CustomerID = o.CustomerID;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>Name</th><th>OrderID</th><th>Drink</th></tr>
+          <tr><td>Amara</td><td>101</td><td>Taro Milk Tea</td></tr><tr><td>Amara</td><td>102</td><td>Matcha Latte</td></tr><tr><td>Bilal</td><td>103</td><td>Brown Sugar Boba</td></tr><tr><td>Chen</td><td>104</td><td>Taro Slush</td></tr><tr><td>Chen</td><td>105</td><td>Mango Green Tea</td></tr><tr><td>Diego</td><td>106</td><td>Matcha Latte</td></tr><tr><td>Chen</td><td>107</td><td>Brown Sugar Boba</td></tr><tr><td class="null">NULL</td><td class="new">108</td><td class="new">Lychee Tea</td></tr></table></div>
+        <p><strong>Order 108 survives with NULL for the name; Esra is gone.</strong> Mirror image of LEFT. (Rare in practice: swap the tables and use LEFT.)</p>
+      </div>
+      <div>
+        <h3>FULL OUTER JOIN — everything from both</h3>
+        <pre class="sql">SELECT c.Name, o.Drink FROM Customers c FULL OUTER JOIN Orders o ON c.CustomerID = o.CustomerID;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>Name</th><th>Drink</th></tr>
+          <tr><td>Amara</td><td>Taro Milk Tea</td></tr><tr><td>Amara</td><td>Matcha Latte</td></tr><tr><td>Bilal</td><td>Brown Sugar Boba</td></tr><tr><td>Chen</td><td>Taro Slush</td></tr><tr><td>Chen</td><td>Mango Green Tea</td></tr><tr><td>Chen</td><td>Brown Sugar Boba</td></tr><tr><td>Diego</td><td>Matcha Latte</td></tr><tr><td class="new">Esra</td><td class="null">NULL</td></tr><tr><td class="null">NULL</td><td class="new">Lychee Tea</td></tr></table></div>
+        <p><strong>Both orphans survive</strong>, each with NULLs on the missing side. 9 rows. Not every database supports it (MySQL doesn't; SQLite and PostgreSQL do).</p>
+      </div>
+      <div>
+        <h3>Summary — which rows survive?</h3>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th>JOIN</th><th>Matched rows</th><th>Unmatched LEFT rows (Esra)</th><th>Unmatched RIGHT rows (order 108)</th><th>Rows here</th></tr>
+          <tr><td>INNER JOIN</td><td>✓</td><td>✗</td><td>✗</td><td>7</td></tr>
+          <tr><td>LEFT JOIN</td><td>✓</td><td>✓ (NULLs on right)</td><td>✗</td><td>8</td></tr>
+          <tr><td>RIGHT JOIN</td><td>✓</td><td>✗</td><td>✓ (NULLs on left)</td><td>8</td></tr>
+          <tr><td>FULL OUTER JOIN</td><td>✓</td><td>✓</td><td>✓</td><td>9</td></tr>
+        </table></div>
+        <p class="lead">The JOIN type decides <strong>whose unmatched rows are kept</strong>. Everything else about the query is the same.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 WHICH JOIN QUIZ ============ -->
+<section class="slide" data-section="A3.3.2 JOINs" data-time="activity · 3 min">
+  <h2>🎯 Which JOIN?</h2>
+  <p>School database: <code>Students(StudentID, Name)</code> and <code>Enrollments(EnrollmentID, StudentID, CourseName)</code>. Some students have no enrollments; one enrollment has an invalid StudentID.</p>
+  <div id="whichjoin">
+    <div class="q-item"><p class="q-text">List only students who are enrolled in at least one course, with the course.</p><div class="q-opts"><button data-ok="1">INNER JOIN</button><button>LEFT JOIN (Students first)</button><button>RIGHT JOIN (Students first)</button><button>FULL OUTER JOIN</button></div><p class="q-why">Only matches wanted, on both sides → INNER.</p></div>
+    <div class="q-item"><p class="q-text">List every student, including those with no enrollments (NULL course).</p><div class="q-opts"><button>INNER JOIN</button><button data-ok="1">LEFT JOIN (Students first)</button><button>RIGHT JOIN (Students first)</button><button>FULL OUTER JOIN</button></div><p class="q-why">Keep all rows of the left (Students) table → LEFT JOIN with Students written first.</p></div>
+    <div class="q-item"><p class="q-text">List every enrollment, including the one whose StudentID matches nobody.</p><div class="q-opts"><button>INNER JOIN</button><button>LEFT JOIN (Students first)</button><button data-ok="1">RIGHT JOIN (Students first)</button><button>FULL OUTER JOIN</button></div><p class="q-why">Keep all rows of the right (Enrollments) table → RIGHT JOIN. (Or LEFT JOIN with Enrollments written first; same result.)</p></div>
+    <div class="q-item"><p class="q-text">Show all students and all enrollments, whether matched or not.</p><div class="q-opts"><button>INNER JOIN</button><button>LEFT JOIN (Students first)</button><button>RIGHT JOIN (Students first)</button><button data-ok="1">FULL OUTER JOIN</button></div><p class="q-why">Everything from both sides → FULL OUTER JOIN.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="whichjoin">0</span> / 4</p>
+</section>
+
+<!-- ============ 14 SANDBOX 2 ============ -->
+<section class="slide sb-slide" data-section="A3.3.2 JOINs" data-time="sandbox · 10 min">
+  <h2>🧪 Sandbox 2: two tables</h2>
+  <p>Every task needs a JOIN. Start from the pattern on slide 12 and change the nouns.</p>
+  <div class="sandbox" data-sb="joins"></div>
+</section>
+
+<!-- ============ 15 EXECUTION ORDER ============ -->
+<section class="slide" data-section="A3.3.2 JOINs" data-time="2 min · 47–50">
+  <h2>How the database <em>reads</em> your query (not the order you wrote it)</h2>
+  <pre class="sql">SELECT DISTINCT m.LastName
+FROM   Members m
+JOIN   Loans l ON m.MemberID = l.MemberID
+JOIN   Books b ON l.BookID = b.BookID
+WHERE  b.Title LIKE '%the%' AND l.ReturnDate IS NULL
+ORDER BY m.LastName DESC;</pre>
+  <div class="grid cols4">
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">1 · FROM + JOIN</p><p>Build the combined rows: members × their loans × those books.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">2 · WHERE</p><p>Throw away rows that fail the condition.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">3 · SELECT (+ DISTINCT)</p><p>Keep only the columns asked for; collapse duplicates.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">4 · ORDER BY</p><p>Sort what's left. Last, because it needs the final rows.</p></div></div>
+  </div>
+  <p class="muted">Bonus: a query can chain more than two tables. Each JOIN adds one more, with its own ON.</p>
+</section>
+
+<!-- ============ 16 INSERT ============ -->
+<section class="slide" data-section="A3.3.3 Updating data" data-time="16 min · 50–66">
+  <p class="kicker">A3.3.3 · Explain how SQL can be used to update data in a database</p>
+  <h2>INSERT INTO: adding a row</h2>
+  <div class="stepper" id="insstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <div class="grid cols2">
+          <div><h3>Form 1 — every column, in table order</h3><pre class="sql">INSERT INTO Students
+VALUES (1004, 'Isa', 'Ahmed', 11, 'isaa@example.com');</pre><p class="muted">Fragile: if someone ALTERs the table and adds a column, this breaks.</p></div>
+          <div><h3>Form 2 — name the columns (safer)</h3><pre class="sql">INSERT INTO Students (StudentID, FirstName, LastName, Grade, Email)
+VALUES (1004, 'Isa', 'Ahmed', 11, 'isaa@example.com');</pre><p class="muted">Values go to the named columns, in the order you named them. Columns you leave out get NULL or their DEFAULT.</p></div>
+        </div>
+      </div>
+      <div>
+        <h3>After the INSERT</h3>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th class="pk">StudentID</th><th>FirstName</th><th>LastName</th><th>Grade</th><th>Email</th></tr>
+          <tr><td>1001</td><td>Amara</td><td>Lopez</td><td>12</td><td>amara@example.com</td></tr>
+          <tr><td>1002</td><td>Jonas</td><td>Berg</td><td>11</td><td>jonasb@example.com</td></tr>
+          <tr><td>1003</td><td>Elina</td><td>Chen</td><td>10</td><td>elinac@example.com</td></tr>
+          <tr><td class="new">1004</td><td class="new">Isa</td><td class="new">Ahmed</td><td class="new">11</td><td class="new">isaa@example.com</td></tr>
+        </table></div>
+        <p>One new row. Values must match the column datatypes, and the PRIMARY KEY must be new: <code>INSERT … VALUES (1001, …)</code> is refused because 1001 exists.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17 UPDATE ============ -->
+<section class="slide" data-section="A3.3.3 Updating data" data-time="A3.3.3">
+  <h2>UPDATE … SET … WHERE: changing what's there</h2>
+  <div class="stepper" id="updstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <pre class="sql">UPDATE Students
+SET    Grade = 12
+WHERE  StudentID = 1002;</pre>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th class="pk">StudentID</th><th>FirstName</th><th>LastName</th><th>Grade</th></tr>
+          <tr><td>1001</td><td>Amara</td><td>Lopez</td><td>12</td></tr>
+          <tr><td>1002</td><td>Jonas</td><td>Berg</td><td class="new">12</td></tr>
+          <tr><td>1003</td><td>Elina</td><td>Chen</td><td>10</td></tr>
+          <tr><td>1004</td><td>Isa</td><td>Ahmed</td><td>11</td></tr>
+        </table></div>
+        <p>"Find the row(s) where StudentID is 1002; set Grade to 12 there." <strong>WHERE on the primary key</strong> is the safest way to hit exactly one row.</p>
+      </div>
+      <div>
+        <h3>Several columns at once</h3>
+        <pre class="sql">UPDATE Students
+SET    Grade = 12, Email = 'jonas.berg@example.com'
+WHERE  FirstName = 'Jonas' AND LastName = 'Berg';</pre>
+        <p>Comma-separate the assignments. The WHERE can use any condition, including AND/OR/LIKE, exactly like a SELECT. It should select <em>only</em> the rows you mean.</p>
+      </div>
+      <div>
+        <h3>The hook, explained</h3>
+        <pre class="sql danger">UPDATE Students SET Grade = 12;   -- no WHERE</pre>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th class="pk">StudentID</th><th>FirstName</th><th>LastName</th><th>Grade</th></tr>
+          <tr><td>1001</td><td>Amara</td><td>Lopez</td><td class="flag">12</td></tr>
+          <tr><td>1002</td><td>Jonas</td><td>Berg</td><td class="flag">12</td></tr>
+          <tr><td>1003</td><td>Elina</td><td>Chen</td><td class="flag">12</td></tr>
+          <tr><td>1004</td><td>Isa</td><td>Ahmed</td><td class="flag">12</td></tr>
+        </table></div>
+        <p>No WHERE = <strong>every row</strong>. It is not an error; it's a valid statement that does exactly what it says. Professional habit: <em>write the SELECT with the same WHERE first, count the rows, then change SELECT to UPDATE.</em></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18 DELETE ============ -->
+<section class="slide" data-section="A3.3.3 Updating data" data-time="A3.3.3">
+  <h2>DELETE FROM … WHERE: removing rows</h2>
+  <div class="stepper" id="delstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <pre class="sql">DELETE FROM Students
+WHERE  Grade = 10;</pre>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th class="pk">StudentID</th><th>FirstName</th><th>LastName</th><th>Grade</th></tr>
+          <tr><td>1001</td><td>Amara</td><td>Lopez</td><td>12</td></tr>
+          <tr><td>1002</td><td>Jonas</td><td>Berg</td><td>12</td></tr>
+          <tr class="gone"><td>1003</td><td>Elina</td><td>Chen</td><td>10</td></tr>
+          <tr><td>1004</td><td>Isa</td><td>Ahmed</td><td>11</td></tr>
+        </table></div>
+        <p>Whole rows go, not columns. Elina was the only Grade 10 student. A deleted row cannot be recovered without a <strong>backup</strong> or a still-open <strong>transaction</strong> to roll back.</p>
+      </div>
+      <div>
+        <h3>Three statements that sound alike</h3>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th>Statement</th><th>Type</th><th>What survives</th></tr>
+          <tr><td class="mono">DELETE FROM Students WHERE Grade = 10;</td><td>DML</td><td>Table + all other rows</td></tr>
+          <tr><td class="mono">DELETE FROM Students;</td><td>DML</td><td>The (now empty) table structure</td></tr>
+          <tr><td class="mono">DROP TABLE Students;</td><td>DDL</td><td>Nothing: structure and data are gone</td></tr>
+        </table></div>
+        <p><strong>DELETE without WHERE empties the table.</strong> Same lesson as UPDATE: the condition is what scopes the damage.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 19 SANDBOX 3 ============ -->
+<section class="slide sb-slide" data-section="A3.3.3 Updating data" data-time="sandbox · 6 min">
+  <h2>🧪 Sandbox 3: change the library</h2>
+  <p>These tasks <strong>modify</strong> the data. Check looks at the table afterward. If a check fails after a mistake, <strong>Reset database</strong> and try again.</p>
+  <div class="sandbox" data-sb="dml"></div>
+</section>
+
+<!-- ============ 20 INDEXES ============ -->
+<section class="slide" data-section="A3.3.3 Updating data" data-time="4 min · 62–66">
+  <h2>The hidden cost of changing data: <span class="accent">indexes</span></h2>
+  <div class="grid cols2">
+    <div class="card"><h3>📇 What an index is</h3><p>A separate, <strong>sorted</strong> structure that points back to the table's rows, like a library catalog or a book's index. A search on an indexed column jumps straight to the match instead of scanning every row (a <em>full table scan</em>).</p><p class="muted">Primary keys are indexed automatically. You add more with <code>CREATE INDEX idx_email ON Students (Email);</code> (DDL).</p></div>
+    <div class="card"><h3>⚖️ The trade-off</h3><p><strong>Reads get faster.</strong> WHERE, ORDER BY and JOIN on that column fly.</p><p><strong>Writes get slower.</strong> Every INSERT must slot the new value into the sorted index; every UPDATE of an indexed column must <em>remove the old entry and re-insert the new one</em>; every DELETE must remove it from every index.</p></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><h3>After thousands of changes: fragmentation</h3><p>The index gets gaps, split pages and entries out of place, like a catalog with half the cards out of order. Lookups slow down even though the index exists. The fix is maintenance: <strong>REORGANIZE</strong> (light defragment in place) or <strong>REBUILD</strong> (drop and recreate from scratch, heavier but cleaner). For huge bulk updates, DBAs sometimes drop the index first, load the data, then recreate it.</p></div></div>
+  <div class="dt-wrap"><table class="dt">
+    <tr><th>Operation</th><th>Effect on index</th><th>Performance impact</th></tr>
+    <tr><td>INSERT</td><td>Adds an entry in sorted position</td><td>Slower with many indexes / high volume</td></tr>
+    <tr><td>UPDATE (indexed column)</td><td>Remove old entry + insert new</td><td>More costly than a non-indexed column</td></tr>
+    <tr><td>DELETE</td><td>Removes entry from every index</td><td>Contributes to fragmentation</td></tr>
+    <tr><td>REBUILD / REORGANIZE</td><td>Recreates / defragments</td><td>Restores read speed; costs time to run</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 21 DML QUIZ ============ -->
+<section class="slide" data-section="A3.3.3 Updating data" data-time="activity · 3 min">
+  <h2>🎯 Quick check: changing data</h2>
+  <div id="dmlquiz">
+    <div class="q-item"><p class="q-text"><code>DELETE FROM Loans;</code> — what happens?</p><div class="q-opts"><button>Error: no WHERE clause</button><button data-ok="1">Every loan row is removed; the table stays</button><button>The Loans table is removed</button></div><p class="q-why">Valid statement, no condition, so all rows go. The structure survives (that would be DROP).</p></div>
+    <div class="q-item"><p class="q-text">Which is more expensive for the database?</p><div class="q-opts"><button>Updating a non-indexed column (FirstName)</button><button data-ok="1">Updating an indexed column (Email)</button><button>Same cost</button></div><p class="q-why">Indexed: the row changes AND the sorted index entry must be removed and re-inserted.</p></div>
+    <div class="q-item"><p class="q-text">After months of heavy inserts and deletes, searches on an indexed column have slowed down. A DBA should…</p><div class="q-opts"><button>Add more indexes</button><button>Delete the index permanently</button><button data-ok="1">Rebuild or reorganize the index</button></div><p class="q-why">Fragmentation is the diagnosis; rebuild/reorganize is the cure.</p></div>
+    <div class="q-item"><p class="q-text"><code>INSERT INTO Members (FirstName, LastName) VALUES ('Omar', 'Haddad');</code> — what is Phone for that row?</p><div class="q-opts"><button>An empty string</button><button>0</button><button data-ok="1">NULL (or a DEFAULT, if one was defined)</button></div><p class="q-why">Unnamed columns receive NULL, or their DEFAULT value if the schema set one.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="dmlquiz">0</span> / 4</p>
+</section>
+
+<!-- ============ 22 GAUNTLET ============ -->
+<section class="slide sb-slide" data-section="Challenge" data-time="14 min · 66–80">
+  <h2>🏆 The Query Gauntlet</h2>
+  <div class="grid cols2" style="grid-template-columns:3fr 1fr;align-items:center">
+    <p class="lead">Six tasks, rising difficulty, all on the library. Pairs. Check as you go: green chip = solved. Task 6 needs everything from today.</p>
+    <div style="text-align:center">
+      <div class="countdown" id="cd">12:00</div>
+      <div class="cd-ctrl" style="justify-content:center">
+        <button data-cd="start">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="-60">&minus;1</button><button data-cd="+60">+1</button>
+      </div>
+    </div>
+  </div>
+  <div class="sandbox" data-sb="gauntlet"></div>
+</section>
+
+<!-- ============ 24 EXIT TICKET ============ -->
+<section class="slide" data-section="Exit ticket" data-time="6 min · 80–86">
+  <h2>Exit ticket — exam style</h2>
+  <div class="q-item"><p class="q-text">1. State one DDL command and one DML command. <span class="muted">[2]</span></p><div class="card reveal"><div class="hidden-content"><p><strong>Markscheme:</strong> DDL: CREATE / ALTER / DROP [1]; DML: SELECT / INSERT / UPDATE / DELETE [1].</p></div></div></div>
+  <div class="q-item"><p class="q-text">2. A table <code>Member(member_id, surname, email, join_date)</code> holds a gym's membership records. Construct an SQL query that lists the surname and email of every member whose surname begins with "Mc", sorted alphabetically by surname. <span class="muted">[3]</span></p><div class="card reveal"><div class="hidden-content"><pre class="sql">SELECT surname, email
+FROM Member
+WHERE surname LIKE 'Mc%'
+ORDER BY surname ASC;</pre><p><strong>Markscheme:</strong> correct SELECT columns FROM Member [1]; WHERE surname LIKE 'Mc%' (wildcard after Mc) [1]; ORDER BY surname (ASC optional) [1].</p></div></div></div>
+  <div class="q-item"><p class="q-text">3. Explain why the WHERE clause matters when data is being updated or deleted. <span class="muted">[3]</span></p><div class="card reveal"><div class="hidden-content"><p><strong>Markscheme:</strong> WHERE specifies which rows the statement applies to [1]; without it, UPDATE changes every row / DELETE removes every row in the table [1]; this is not an error, and the change cannot be undone without a backup or transaction, so data integrity is lost [1].</p></div></div></div>
+</section>
+
+<!-- ============ 25 WRAP ============ -->
+<section class="slide" data-section="Wrap" data-time="fin · 86–90">
+  <h2>You can now…</h2>
+  <div class="grid cols2">
+    <div class="card"><p>☑ Outline the difference between <strong>DDL</strong> (CREATE, ALTER, DROP: the structure) and <strong>DML</strong> (SELECT, INSERT, UPDATE, DELETE: the rows) (A3.3.1)</p><p>☑ Construct SELECT queries with <strong>relational and logical operators, BETWEEN, LIKE, DISTINCT, ORDER BY</strong> (A3.3.2)</p><p>☑ Construct queries across two tables with <strong>INNER / LEFT JOIN</strong> and explain RIGHT / FULL (A3.3.2)</p></div>
+    <div class="card"><p>☑ Construct <strong>INSERT INTO, UPDATE … SET … WHERE, DELETE FROM … WHERE</strong> and explain what a missing WHERE does (A3.3.3)</p><p>☑ Explain the <strong>index</strong> trade-off: faster reads, slower writes, fragmentation, rebuild vs reorganize (A3.3.3)</p><p>☑ Distinguish <strong>DELETE</strong> from <strong>DROP</strong></p></div>
+  </div>
+  <p class="lead"><strong>Homework — build and query your own design.</strong> Take the e-commerce database you normalized for last week's homework (Customers, Categories, Products, Orders, OrderItems). Write: (1) the <code>CREATE TABLE</code> statements with PK, FK and datatypes; (2) two <code>INSERT</code>s; (3) five queries: one with <code>LIKE</code>, one with <code>BETWEEN</code>, one with <code>ORDER BY … DESC</code>, one <code>INNER JOIN</code>, one <code>LEFT JOIN</code> that would show a customer with no orders. Test them: paste everything into any sandbox in this deck (or sqliteonline.com).</p>
+  <p class="muted">HL group: A3.3.4–A3.3.6 (aggregate functions, views, transactions) next session build directly on today's queries.</p>
+</section>
+
+</div>
+
+<script>
+(function(){
+  /* ---------------- deck nav ---------------- */
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+' — slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='A3.3 · '+(slides[cur].dataset.section||'Database programming');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  /* ---------------- reveals ---------------- */
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  /* ---------------- line reveal (CREATE TABLE) ---------------- */
+  document.querySelectorAll('.line-reveal').forEach(box=>{
+    const ls=[...box.querySelectorAll('.l')],ms=[...box.querySelectorAll('.m')];
+    ls.forEach((l,i)=>{l.setAttribute('tabindex','0');
+      const on=()=>{l.classList.add('on');ms[i].classList.add('on');};
+      l.addEventListener('click',on);l.addEventListener('keydown',e=>{if(e.key==='Enter')on();});
+    });
+  });
+
+  /* ---------------- quizzes ---------------- */
+  const scores={};
+  ['sorter','predict','whichjoin','dmlquiz'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+  /* ---------------- steppers ---------------- */
+  document.querySelectorAll('.stepper').forEach(st=>{
+    const panes=[...st.querySelectorAll('.step-panes>div')];
+    const label=st.querySelector('[data-label]');
+    let i=0;
+    function show(){panes.forEach((p,j)=>p.classList.toggle('on',j===i));if(label)label.textContent='step '+(i+1)+' of '+panes.length;}
+    st.querySelectorAll('.step-ctrl button[data-dir]').forEach(b=>{
+      b.addEventListener('click',()=>{i=Math.min(panes.length-1,Math.max(0,i+ +b.dataset.dir));show();});
+    });
+    show();
+  });
+
+  /* ---------------- SQL syntax coloring for static blocks ---------------- */
+  const KW=/\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|ORDER|BY|ASC|DESC|INNER|LEFT|RIGHT|FULL|OUTER|JOIN|ON|AS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|INDEX|ADD|PRIMARY|FOREIGN|KEY|REFERENCES|UNIQUE|INTEGER|INT|VARCHAR|TEXT|DATE|DECIMAL|COMMIT|GROUP|HAVING)\b/gi;
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function color(src){
+    const parts=[];let re=/('(?:[^']|'')*')|(--[^\n]*)/g,last=0,m;
+    while((m=re.exec(src))){
+      parts.push(plain(src.slice(last,m.index)));
+      if(m[1])parts.push('<span class="str">'+esc(m[1])+'</span>');else parts.push('<span class="cmt">'+esc(m[2])+'</span>');
+      last=re.lastIndex;
+    }
+    parts.push(plain(src.slice(last)));
+    return parts.join('');
+    function plain(t){return esc(t).replace(KW,'<span class="kw">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>');}
+  }
+  document.querySelectorAll('pre.sql').forEach(p=>{p.innerHTML=color(p.textContent);});
+
+  /* ---------------- countdown ---------------- */
+  const cd=document.getElementById('cd');
+  if(cd){
+    let total=720,left=720,timer=null;
+    function render(){
+      const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');
+      cd.textContent=m+':'+s;cd.classList.toggle('low',left<=60);
+    }
+    function beep(){
+      try{const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        [0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});
+      }catch(e){}
+    }
+    document.querySelectorAll('[data-cd]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const a=b.dataset.cd;
+        if(a==='start'&&!timer){timer=setInterval(()=>{left--;render();if(left<=0){clearInterval(timer);timer=null;beep();}},1000);}
+        else if(a==='pause'){clearInterval(timer);timer=null;}
+        else if(a==='reset'){clearInterval(timer);timer=null;left=total;render();}
+        else{left=Math.max(0,left+ +a);render();}
+      });
+    });
+    render();
+  }
+
+  /* ================= SQL ENGINE ================= */
+  const SEED=`
+CREATE TABLE Authors (AuthorID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Nationality VARCHAR(40));
+CREATE TABLE Books (BookID INTEGER PRIMARY KEY, Title VARCHAR(100) NOT NULL, ISBN VARCHAR(13) UNIQUE, PublicationYear INTEGER, AuthorID INTEGER, FOREIGN KEY (AuthorID) REFERENCES Authors(AuthorID));
+CREATE TABLE Members (MemberID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Address VARCHAR(120), Phone VARCHAR(20));
+CREATE TABLE Loans (LoanID INTEGER PRIMARY KEY, BookID INTEGER, MemberID INTEGER, LoanDate DATE, DueDate DATE, ReturnDate DATE, FOREIGN KEY (BookID) REFERENCES Books(BookID), FOREIGN KEY (MemberID) REFERENCES Members(MemberID));
+INSERT INTO Authors VALUES (1,'George','Orwell','British'),(2,'Harper','Lee','American'),(3,'Chimamanda','Adichie','Nigerian'),(4,'Haruki','Murakami','Japanese'),(5,'Ursula','Le Guin','American'),(6,'Nikos','Kazantzakis','Greek');
+INSERT INTO Books VALUES (1,'1984','9780451524935',1949,1),(2,'Animal Farm','9780451526342',1945,1),(3,'To Kill a Mockingbird','9780060935467',1960,2),(4,'Half of a Yellow Sun','9780007200283',2006,3),(5,'Americanah','9780307455925',2013,3),(6,'Kafka on the Shore','9781400079278',2002,4),(7,'Norwegian Wood','9780375704024',1987,4),(8,'A Wizard of Earthsea','9780547773742',1968,5),(9,'The Left Hand of Darkness','9780441478125',1969,5),(10,'Zorba the Greek','9780571241705',1946,6);
+INSERT INTO Members VALUES (1,'Maria','Kostas','4 Lime Walk','07911 000101'),(2,'Leo','Petrov','19 Mill Lane','07911 000102'),(3,'Ana','Rios','7 Station Rd','07911 000103'),(4,'Sam','Okafor','22 Park Ave','07911 000104'),(5,'Yuki','Tanaka','3 Orchard Cl','07911 000105'),(6,'Omar','Haddad','88 High St','07911 000106');
+INSERT INTO Loans VALUES (1,1,1,'2026-08-20','2026-09-03','2026-08-30'),(2,4,1,'2026-08-25','2026-09-08',NULL),(3,3,2,'2026-08-10','2026-08-24',NULL),(4,6,3,'2026-08-28','2026-09-11',NULL),(5,10,4,'2026-08-01','2026-08-15','2026-08-14'),(6,2,4,'2026-08-18','2026-09-01',NULL),(7,8,5,'2026-08-29','2026-09-12',NULL),(8,5,2,'2026-08-30','2026-09-13',NULL),(9,9,3,'2026-07-15','2026-07-29','2026-07-28'),(10,7,5,'2026-08-05','2026-08-19','2026-08-19');
+CREATE TABLE Students (StudentID INTEGER PRIMARY KEY, FirstName TEXT, LastName TEXT, Grade INTEGER, Email TEXT);
+INSERT INTO Students VALUES (1001,'Amara','Lopez',12,'amara@example.com'),(1002,'Jonas','Berg',11,'jonasb@example.com'),(1003,'Elina','Chen',10,'elinac@example.com'),(1004,'Isa','Ahmed',11,'isaa@example.com'),(1005,'Kai','Smith',9,'kai.smith@example.com');
+CREATE TABLE Customers (CustomerID INTEGER PRIMARY KEY, Name TEXT, City TEXT);
+CREATE TABLE Orders (OrderID INTEGER PRIMARY KEY, CustomerID INTEGER, Drink TEXT, Price REAL);
+INSERT INTO Customers VALUES (1,'Amara','London'),(2,'Bilal','Manchester'),(3,'Chen','London'),(4,'Diego','Bristol'),(5,'Esra','Manchester');
+INSERT INTO Orders VALUES (101,1,'Taro Milk Tea',5.20),(102,1,'Matcha Latte',5.80),(103,2,'Brown Sugar Boba',4.90),(104,3,'Taro Slush',6.40),(105,3,'Mango Green Tea',5.50),(106,4,'Matcha Latte',5.80),(107,3,'Brown Sugar Boba',4.90),(108,9,'Lychee Tea',5.00);
+`;
+  const SCHEMA_TEXT=`<b>Authors</b>(AuthorID PK, FirstName, LastName, Nationality)
+<b>Books</b>(BookID PK, Title, ISBN, PublicationYear, AuthorID FK→Authors)
+<b>Members</b>(MemberID PK, FirstName, LastName, Address, Phone)
+<b>Loans</b>(LoanID PK, BookID FK→Books, MemberID FK→Members, LoanDate, DueDate, ReturnDate)
+<b>Students</b>(StudentID PK, FirstName, LastName, Grade, Email)
+<b>Customers</b>(CustomerID PK, Name, City)   <b>Orders</b>(OrderID PK, CustomerID, Drink, Price)
+Dates are text 'YYYY-MM-DD'. Today is '2026-09-03'.`;
+
+  let SQLmod=null,db=null;
+  const chip=document.getElementById('enginechip');
+  function freshDb(){const d=new SQLmod.Database();d.run('PRAGMA foreign_keys=ON;');d.run(SEED);return d;}
+  function resetDb(){if(!SQLmod)return;if(db)db.close();db=freshDb();}
+  function engineReady(){return !!db;}
+
+  if(typeof initSqlJs==='function'){
+    initSqlJs().then(SQL=>{SQLmod=SQL;db=freshDb();chip.textContent='SQL engine · ready';chip.classList.add('ok');})
+      .catch(e=>{chip.textContent='SQL engine · failed to load';chip.classList.add('err');});
+  }else{chip.textContent='SQL engine · failed to load';chip.classList.add('err');}
+
+  /* run SQL on a db; returns {cols, rows, changes} of the last result set */
+  function runSql(d,sql,lenient){
+    let cols=[],rows=[],any=false;
+    for(const st of d.iterateStatements(sql)){
+      const c=st.getColumnNames();
+      if(c.length){cols=c;rows=[];any=true;while(st.step())rows.push(st.get());}
+      else{try{st.step();}catch(e){if(!(lenient&&/constraint/i.test(e.message)))throw e;}}
+    }
+    return {cols,rows,any,changes:d.getRowsModified()};
+  }
+  function friendly(msg){
+    if(/UNIQUE constraint/i.test(msg))return msg+' — that row already exists. You probably ran the statement twice (Reset database to start over).';
+    if(/FOREIGN KEY constraint/i.test(msg))return msg+' — the value refers to a row that does not exist in the other table.';
+    if(/no such column/i.test(msg))return msg+' — check spelling, and prefix with the table alias if two tables share the name.';
+    if(/ambiguous column/i.test(msg))return msg+' — say which table: b.Title, a.LastName.';
+    return msg;
+  }
+  function norm(v){return v===null||v===undefined?'NULL':String(v);}
+  function sameRows(a,b,ordered){
+    const A=a.map(r=>r.map(norm).join('')),B=b.map(r=>r.map(norm).join(''));
+    if(A.length!==B.length)return false;
+    if(!ordered){A.sort();B.sort();}
+    return A.every((x,i)=>x===B[i]);
+  }
+  function renderTable(out,cols,rows,limit){
+    limit=limit||60;
+    let h='<div class="dt-wrap"><table class="dt"><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>';
+    rows.slice(0,limit).forEach(r=>{h+='<tr>'+r.map(v=>v===null?'<td class="null">NULL</td>':'<td>'+esc(String(v))+'</td>').join('')+'</tr>';});
+    h+='</table></div>';
+    if(rows.length>limit)h+='<p class="msg">… '+(rows.length-limit)+' more rows not shown</p>';
+    out.insertAdjacentHTML('beforeend',h);
+  }
+
+  /* ---------------- hook ---------------- */
+  const hookRun=document.getElementById('hookRun');
+  if(hookRun){
+    hookRun.addEventListener('click',()=>{
+      const out=document.getElementById('hookOut');
+      if(!engineReady()){out.innerHTML='<p class="msg warn">SQL engine not ready yet (see chip top right). Read the table and predict instead.</p>';return;}
+      try{
+        db.run('UPDATE Students SET Grade = 12;');
+        const n=db.getRowsModified();
+        const r=runSql(db,'SELECT StudentID, FirstName, LastName, Grade FROM Students;');
+        out.innerHTML='<p class="msg err">'+n+' rows changed. Every student is now in Grade 12.</p>';
+        renderTable(out,r.cols,r.rows);
+        out.querySelectorAll('td:nth-child(4)').forEach(td=>td.classList.add('flag'));
+        resetDb();
+        document.getElementById('hookStat').textContent='database reset afterward, so later slides start clean';
+      }catch(e){out.innerHTML='<p class="msg err">'+esc(e.message)+'</p>';}
+    });
+  }
+
+  /* ---------------- sandboxes ---------------- */
+  const SANDBOXES={
+    single:{answers:true,starter:'SELECT * FROM Books;',tasks:[
+      {name:'T1',title:'Old books',prompt:'Show the <strong>Title</strong> and <strong>PublicationYear</strong> of every book published <strong>before 1960</strong>.',hint:'WHERE PublicationYear &lt; 1960',ref:"SELECT Title, PublicationYear FROM Books WHERE PublicationYear < 1960;"},
+      {name:'T2',title:'Pattern',prompt:'Show the <strong>Title</strong> of every book whose title <strong>contains "the"</strong> anywhere.',hint:"LIKE '%the%' — the % on both sides means \"anything before, anything after\".",ref:"SELECT Title FROM Books WHERE Title LIKE '%the%';"},
+      {name:'T3',title:'Range, ordered',prompt:'Show <strong>Title</strong> and <strong>PublicationYear</strong> for books published <strong>from 1945 to 1969 inclusive</strong>, <strong>newest first</strong>. (Order matters for this check.)',hint:'BETWEEN 1945 AND 1969 … ORDER BY PublicationYear DESC',ref:"SELECT Title, PublicationYear FROM Books WHERE PublicationYear BETWEEN 1945 AND 1969 ORDER BY PublicationYear DESC;",ordered:true},
+      {name:'T4',title:'Unique',prompt:'List each <strong>Nationality</strong> in the Authors table <strong>once</strong>.',hint:'SELECT DISTINCT …',ref:"SELECT DISTINCT Nationality FROM Authors;"},
+      {name:'T5',title:'OR',prompt:'Show <strong>FirstName</strong> and <strong>LastName</strong> of members whose surname starts with <strong>K</strong> <em>or</em> <strong>T</strong>.',hint:"Two LIKE conditions joined with OR: LIKE 'K%' OR LastName LIKE 'T%'",ref:"SELECT FirstName, LastName FROM Members WHERE LastName LIKE 'K%' OR LastName LIKE 'T%';"}
+    ]},
+    joins:{answers:true,starter:'SELECT b.Title, a.LastName\nFROM Books b\nINNER JOIN Authors a ON b.AuthorID = a.AuthorID;',tasks:[
+      {name:'T1',title:'Title + author',prompt:'Show every book\'s <strong>Title</strong> with its author\'s <strong>LastName</strong>.',hint:'The starter query already does this. Run it, then Check.',ref:"SELECT b.Title, a.LastName FROM Books b INNER JOIN Authors a ON b.AuthorID = a.AuthorID;"},
+      {name:'T2',title:'Filter the other table',prompt:'Show <strong>Title</strong> and <strong>PublicationYear</strong> of books by <strong>American</strong> authors, oldest first. (Ordered check.)',hint:"WHERE a.Nationality = 'American' ORDER BY b.PublicationYear",ref:"SELECT b.Title, b.PublicationYear FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID WHERE a.Nationality = 'American' ORDER BY b.PublicationYear;",ordered:true},
+      {name:'T3',title:'Books out now',prompt:'For every loan that has <strong>not been returned</strong>, show the member\'s <strong>FirstName</strong>, <strong>LastName</strong> and the loan\'s <strong>DueDate</strong>.',hint:'Join Loans to Members on MemberID; not returned = ReturnDate IS NULL (never = NULL).',ref:"SELECT m.FirstName, m.LastName, l.DueDate FROM Loans l JOIN Members m ON l.MemberID = m.MemberID WHERE l.ReturnDate IS NULL;"},
+      {name:'T4',title:'Never borrowed',prompt:'Show the <strong>LastName</strong> of every member who has <strong>never borrowed a book</strong>. (One row expected.)',hint:'LEFT JOIN Members to Loans, then keep rows WHERE l.LoanID IS NULL. An INNER JOIN can never find him.',ref:"SELECT m.LastName FROM Members m LEFT JOIN Loans l ON m.MemberID = l.MemberID WHERE l.LoanID IS NULL;"},
+      {name:'T5',title:'Overdue titles',prompt:'Show the <strong>Title</strong> and <strong>DueDate</strong> of books that are <strong>overdue</strong>: not returned and due before today (2026-09-03).',hint:"Join Loans to Books. WHERE l.ReturnDate IS NULL AND l.DueDate &lt; '2026-09-03'",ref:"SELECT b.Title, l.DueDate FROM Loans l JOIN Books b ON l.BookID = b.BookID WHERE l.ReturnDate IS NULL AND l.DueDate < '2026-09-03';"}
+    ]},
+    dml:{starter:'-- Write a statement that changes the data, then Run, then Check.\n',tasks:[
+      {name:'T1',title:'INSERT',prompt:'Add a new member: MemberID <strong>7</strong>, <strong>Nikos Alexiou</strong>, address <strong>12 Harbor St</strong>, phone <strong>07911 000107</strong>.',hint:'INSERT INTO Members (MemberID, FirstName, LastName, Address, Phone) VALUES (…); text in single quotes.',dml:true,ref:"INSERT INTO Members (MemberID, FirstName, LastName, Address, Phone) VALUES (7, 'Nikos', 'Alexiou', '12 Harbor St', '07911 000107');",verify:"SELECT MemberID, FirstName, LastName, Address, Phone FROM Members WHERE MemberID = 7;"},
+      {name:'T2',title:'UPDATE one row',prompt:'Leo Petrov has returned <em>To Kill a Mockingbird</em>. Set the <strong>ReturnDate</strong> of loan <strong>3</strong> to <strong>2026-09-03</strong>. Only that loan.',hint:"UPDATE Loans SET ReturnDate = '2026-09-03' WHERE LoanID = 3;",dml:true,ref:"UPDATE Loans SET ReturnDate = '2026-09-03' WHERE LoanID = 3;",verify:"SELECT LoanID, ReturnDate FROM Loans WHERE LoanID IN (2,3,4) ORDER BY LoanID;"},
+      {name:'T3',title:'UPDATE by key',prompt:'Omar Haddad (MemberID 6) has a new phone number: <strong>07999 123456</strong>. Change it.',hint:'UPDATE Members SET Phone = … WHERE MemberID = 6;',dml:true,ref:"UPDATE Members SET Phone = '07999 123456' WHERE MemberID = 6;",verify:"SELECT MemberID, Phone FROM Members WHERE MemberID IN (5,6) ORDER BY MemberID;"},
+      {name:'T4',title:'DELETE',prompt:'Loan <strong>9</strong> was entered by mistake. Remove that loan record, and nothing else.',hint:'DELETE FROM Loans WHERE LoanID = 9;',dml:true,ref:"DELETE FROM Loans WHERE LoanID = 9;",verify:"SELECT LoanID FROM Loans WHERE LoanID IN (8,9,10) ORDER BY LoanID;"},
+      {name:'T5',title:'The dare',prompt:'Omar (MemberID 6) borrows <em>1984</em> (BookID 1) today, due <strong>2026-09-17</strong>. Insert loan <strong>11</strong> <em>naming only the columns you have values for</em>, so ReturnDate becomes NULL by itself.',hint:'INSERT INTO Loans (LoanID, BookID, MemberID, LoanDate, DueDate) VALUES (11, 1, 6, \'2026-09-03\', \'2026-09-17\');',dml:true,ref:"INSERT INTO Loans (LoanID, BookID, MemberID, LoanDate, DueDate) VALUES (11, 1, 6, '2026-09-03', '2026-09-17');",verify:"SELECT LoanID, BookID, MemberID, LoanDate, DueDate, ReturnDate FROM Loans WHERE LoanID = 11;"}
+    ]},
+    gauntlet:{starter:'-- Task 1: books by Japanese authors\n',tasks:[
+      {name:'1',title:'Japanese authors',prompt:'<strong>Title</strong> of every book written by a <strong>Japanese</strong> author.',hint:'Books JOIN Authors ON AuthorID; WHERE Nationality = \'Japanese\'.',ref:"SELECT b.Title FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID WHERE a.Nationality = 'Japanese';"},
+      {name:'2',title:'"the", newest first',prompt:'<strong>Title</strong> and <strong>PublicationYear</strong> of books whose title contains <strong>"the"</strong>, <strong>newest first</strong>. (Ordered check.)',hint:"LIKE '%the%' … ORDER BY PublicationYear DESC",ref:"SELECT Title, PublicationYear FROM Books WHERE Title LIKE '%the%' ORDER BY PublicationYear DESC;",ordered:true},
+      {name:'3',title:'Who has book 4?',prompt:'<strong>FirstName</strong> and <strong>LastName</strong> of the member who currently has <strong>BookID 4</strong> out (not returned).',hint:'Loans JOIN Members; WHERE BookID = 4 AND ReturnDate IS NULL.',ref:"SELECT m.FirstName, m.LastName FROM Loans l JOIN Members m ON l.MemberID = m.MemberID WHERE l.BookID = 4 AND l.ReturnDate IS NULL;"},
+      {name:'4',title:'Overdue: title + surname',prompt:'For every <strong>overdue</strong> loan (not returned, due before 2026-09-03): the book\'s <strong>Title</strong> and the member\'s <strong>LastName</strong>. Two JOINs.',hint:'FROM Loans l JOIN Books b ON … JOIN Members m ON … WHERE l.ReturnDate IS NULL AND l.DueDate &lt; \'2026-09-03\'',ref:"SELECT b.Title, m.LastName FROM Loans l JOIN Books b ON l.BookID = b.BookID JOIN Members m ON l.MemberID = m.MemberID WHERE l.ReturnDate IS NULL AND l.DueDate < '2026-09-03';"},
+      {name:'5',title:'LEFT JOIN',prompt:'First run: <code>INSERT INTO Authors VALUES (7, \'Toni\', \'Morrison\', \'American\');</code> Then write a query listing <strong>every author\'s LastName</strong> with each <strong>Title</strong> they wrote, <strong>including authors with no books</strong> (Morrison should appear with NULL).',hint:'Authors a LEFT JOIN Books b ON a.AuthorID = b.AuthorID. Check compares your query\'s rows, so the INSERT must have been run first.',setup:"INSERT INTO Authors VALUES (7, 'Toni', 'Morrison', 'American');",ref:"SELECT a.LastName, b.Title FROM Authors a LEFT JOIN Books b ON a.AuthorID = b.AuthorID;"},
+      {name:'6',title:'Everything',prompt:'<strong>Distinct LastName</strong>s of members who have ever borrowed a book by an <strong>American</strong> author published <strong>between 1960 and 1969</strong>, alphabetical. (Ordered check; three JOINs.)',hint:'Loans → Members, Loans → Books, Books → Authors. WHERE Nationality = \'American\' AND PublicationYear BETWEEN 1960 AND 1969. SELECT DISTINCT … ORDER BY.',ref:"SELECT DISTINCT m.LastName FROM Loans l JOIN Members m ON l.MemberID = m.MemberID JOIN Books b ON l.BookID = b.BookID JOIN Authors a ON b.AuthorID = a.AuthorID WHERE a.Nationality = 'American' AND b.PublicationYear BETWEEN 1960 AND 1969 ORDER BY m.LastName;",ordered:true}
+    ]}
+  };
+
+  document.querySelectorAll('.sandbox[data-sb]').forEach(box=>{
+    const cfg=SANDBOXES[box.dataset.sb];if(!cfg)return;
+    let ti=0;const solved=new Set();
+    box.innerHTML=`
+      <div class="sb-tasks">
+        <div class="sb-tasklist"></div>
+        <div class="sb-prompt"><p class="kicker"></p><p class="sb-text"></p><p class="sb-hint"></p></div>
+        <div class="sb-tools"><button data-act="hint">Hint</button>${cfg.answers?'<button data-act="answer">Show answer</button>':''}<button data-act="schema">Tables</button><button data-act="reset">Reset database</button></div>
+        <div class="sb-schema">${SCHEMA_TEXT}</div>
+        <p class="scorechip">Solved: <span class="sb-solved">0</span> / ${cfg.tasks.length}</p>
+      </div>
+      <div class="sb-editor">
+        <textarea spellcheck="false" aria-label="SQL query"></textarea>
+        <div class="sb-run"><button class="run">▶ Run</button><button class="check">✓ Check</button><span class="stat">⌘/Ctrl + Enter runs</span></div>
+        <div class="sb-out"><p class="msg">Results appear here.</p></div>
+      </div>`;
+    const list=box.querySelector('.sb-tasklist'),kick=box.querySelector('.kicker'),text=box.querySelector('.sb-text'),hint=box.querySelector('.sb-hint');
+    const ta=box.querySelector('textarea'),out=box.querySelector('.sb-out'),stat=box.querySelector('.stat'),solvedEl=box.querySelector('.sb-solved');
+    ta.value=cfg.starter;
+    cfg.tasks.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.name+' · '+t.title;b.addEventListener('click',()=>pick(i));list.appendChild(b);});
+    function pick(i){ti=i;const t=cfg.tasks[i];
+      [...list.children].forEach((b,j)=>b.classList.toggle('cur',j===i));
+      kick.textContent='Task '+t.name+(t.ordered?' · ordered':'')+(t.dml?' · changes data':'');
+      text.innerHTML=t.prompt;hint.innerHTML='💡 '+t.hint;hint.classList.remove('on');
+      out.innerHTML='<p class="msg">Results appear here.</p>';
+    }
+    pick(0);
+    function show(msg,cls){out.innerHTML='<p class="msg '+(cls||'')+'">'+msg+'</p>';}
+    function run(){
+      if(!engineReady()){show('SQL engine not ready (see chip top right). If it says "failed", reload with internet access.','warn');return null;}
+      const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return null;}
+      try{
+        const r=runSql(db,sql);
+        if(r.any){show(r.rows.length+' row'+(r.rows.length===1?'':'s'));renderTable(out,r.cols,r.rows);}
+        else show('OK — '+r.changes+' row'+(r.changes===1?'':'s')+' changed. Run a SELECT to look, or Check.','ok');
+        return r;
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');return null;}
+    }
+    function check(){
+      if(!engineReady()){show('SQL engine not ready.','warn');return;}
+      const t=cfg.tasks[ti];const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return;}
+      try{
+        let actual,expected,ordered=!!t.ordered;
+        if(t.dml){
+          const ref=freshDb();ref.exec(t.ref);
+          expected=runSql(ref,t.verify);ref.close();
+          actual=runSql(db,t.verify);
+          if(!sameRows(actual.rows,expected.rows,false)){
+            try{db.exec(sql);}catch(e){show('Error: '+esc(friendly(e.message)),'err');return;}
+            actual=runSql(db,t.verify);
+          }
+        }else{
+          try{actual=runSql(db,sql);}catch(e){if(/constraint/i.test(e.message))actual=runSql(db,sql,true);else throw e;}
+          const ref=freshDb();if(t.setup)ref.exec(t.setup);expected=runSql(ref,t.ref);ref.close();
+          if(!actual.any){show('Your statement returned no result set. This task wants a SELECT.','warn');return;}
+        }
+        const ok=sameRows(actual.rows,expected.rows,ordered);
+        if(ok){
+          solved.add(ti);list.children[ti].classList.add('done');solvedEl.textContent=solved.size;
+          show('✅ Correct — '+expected.rows.length+' row'+(expected.rows.length===1?'':'s')+(t.dml?' as expected after your change.':'.'),'ok');
+          renderTable(out,actual.cols,actual.rows);
+        }else{
+          let why='';
+          if(!ordered&&actual.rows.length!==expected.rows.length)why=' Expected '+expected.rows.length+' rows, got '+actual.rows.length+'.'+(t.setup?' Did you run the INSERT first?':'');
+          else if(ordered&&sameRows(actual.rows,expected.rows,false))why=' The rows are right but the order isn\'t. Check ORDER BY / DESC.';
+          else if(actual.cols.length!==expected.cols.length)why=' Expected '+expected.cols.length+' column'+(expected.cols.length===1?'':'s')+', got '+actual.cols.length+'.';
+          show('❌ Not yet.'+why+(t.dml?' (If you ran a statement twice or hit every row, Reset database and try again.)':'')+' Hint is on the left.','err');
+          renderTable(out,actual.cols,actual.rows);
+        }
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');}
+    }
+    box.querySelector('.run').addEventListener('click',run);
+    box.querySelector('.check').addEventListener('click',check);
+    ta.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();run();}
+      if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2;}});
+    box.querySelectorAll('.sb-tools button').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.act,t=cfg.tasks[ti];
+      if(a==='hint')hint.classList.toggle('on');
+      else if(a==='answer'){ta.value=(t.setup?t.setup+'\n':'')+t.ref;ta.focus();}
+      else if(a==='schema')box.querySelector('.sb-schema').classList.toggle('on');
+      else if(a==='reset'){resetDb();stat.textContent='database reset';setTimeout(()=>stat.textContent='⌘/Ctrl + Enter runs',1500);}
+    }));
+  });
+
+  go(0);
+})();
+</script>
+
+
+</body></html>

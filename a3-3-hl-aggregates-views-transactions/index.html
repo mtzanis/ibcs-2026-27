@@ -1,0 +1,946 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found]){display:none!important}</style></head><body>
+<title>GROUP BY, VIEW, ROLLBACK · student edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.14.2/sql-asm.min.js"></script>
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --kw:#1E3F76; --str:#2F7D52; --num:#B97A14; --cmt:#7A8797;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:1.2rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  /* chrome */
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;pointer-events:auto;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  .enginechip{position:fixed;top:2.6rem;right:1.4rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);z-index:40}
+  .enginechip.ok{color:var(--good)} .enginechip.err{color:var(--bad)}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  /* teacher notes */
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  /* cards & grids */
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+
+  /* reveal */
+  .reveal{position:relative;cursor:pointer}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+
+  /* code */
+  pre.sql{font-family:var(--mono);font-size:.86em;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.8rem 1rem;margin:.4rem 0 .9rem;overflow-x:auto;white-space:pre}
+  pre.sql .kw{color:var(--kw);font-weight:600}
+  pre.sql .str{color:var(--str)}
+  pre.sql .num{color:var(--num)}
+  pre.sql .cmt{color:var(--cmt);font-style:italic}
+  pre.sql.danger{border-left-color:var(--bad)}
+  pre.sql.big{font-size:1.12em;line-height:1.7;padding:1rem 1.3rem;margin-bottom:1.1rem}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+  .grid.compact .card .mono{font-size:.88em}
+  .line-reveal{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;align-items:start;margin:.4rem 0 1rem}
+  .line-reveal .l{font-family:var(--mono);font-size:.86em;background:var(--card);border:1.5px solid var(--line);border-radius:5px;padding:.35rem .7rem;white-space:pre;cursor:pointer}
+  .line-reveal .l:hover{border-color:var(--blue)}
+  .line-reveal .l.on{border-color:var(--amber);background:var(--amber-wash)}
+  .line-reveal .m{font-size:.9em;color:var(--muted);visibility:hidden;padding-top:.4rem}
+  .line-reveal .m.on{visibility:visible;color:var(--ink)}
+
+  /* data tables */
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.82em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt caption{caption-side:top;text-align:left;font-family:var(--body);font-weight:700;padding:.3rem 0;color:var(--blue-deep)}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt th.pk{background:var(--amber-wash);color:var(--amber)}
+  table.dt th.fk{background:var(--good-wash);color:var(--good)}
+  td.flag{background:var(--bad-wash)}
+  td.new{background:var(--good-wash)}
+  td.null{color:var(--muted);font-style:italic}
+  tr.gone td{opacity:.35;text-decoration:line-through}
+  .legend{display:flex;gap:1rem;font-size:.8em;font-family:var(--mono);margin:.2rem 0 .8rem}
+  .legend span{padding:.15rem .5rem;border-radius:3px}
+  .lg-pk{background:var(--amber-wash);color:var(--amber)}
+  .lg-fk{background:var(--good-wash);color:var(--good)}
+  .lg-bad{background:var(--bad-wash);color:var(--bad)}
+  .lg-new{background:var(--good-wash);color:var(--good)}
+
+  /* quizzes */
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink)}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.92em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+
+  /* stepper */
+  .stepper{margin:.4rem 0 1rem}
+  .step-panes>div{display:none}
+  .step-panes>div.on{display:block}
+  .step-ctrl{display:flex;gap:.5rem;align-items:center;margin-bottom:.8rem;flex-wrap:wrap}
+  .step-ctrl button{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .step-ctrl button.ghost{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .step-ctrl .steplabel{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+
+  /* countdown */
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(3rem,7vw,5.5rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.42rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:.15rem}
+  .pill.ddl{border-color:var(--amber);color:var(--amber);background:var(--amber-wash)}
+  .pill.dml{border-color:var(--good);color:var(--good);background:var(--good-wash)}
+  .pipeline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;justify-content:center}
+  .pstep{font-family:var(--mono);font-size:.8rem;text-align:center;background:var(--blue-wash);color:var(--blue-deep);border:1.5px solid var(--line);border-radius:6px;padding:.4rem .7rem;line-height:1.25}
+  .pstep small{display:block;font-size:.66rem;color:var(--muted);letter-spacing:.02em}
+  .pstep.where{background:var(--amber-wash);border-color:var(--amber);color:var(--amber)}
+  .pstep.having{background:var(--good-wash);border-color:var(--good);color:var(--good)}
+  .parrow{color:var(--muted);font-size:1.1rem}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+
+  .erd-svg{max-width:100%;height:auto}
+  .flowline{stroke:var(--blue);stroke-width:2;fill:none}
+  .ent{fill:var(--card);stroke:var(--blue-deep);stroke-width:2}
+  .ent-title{font:700 15px var(--display);fill:var(--blue-deep)}
+  .ent-attr{font:12px var(--mono);fill:var(--ink)}
+
+  /* ===== SQL sandbox ===== */
+  .sandbox{display:grid;grid-template-columns:minmax(15rem,1fr) 2.4fr;gap:1rem;margin:.4rem 0 1rem;align-items:start}
+  .slide.sb-slide{padding-top:3.4rem}
+  .slide.sb-slide h2{margin-bottom:.4rem}
+  .slide.sb-slide>p{margin-bottom:.3rem;font-size:.95em}
+  .sb-tasks{display:flex;flex-direction:column;gap:.5rem}
+  .sb-tasklist{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tasklist button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .65rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+  .sb-tasklist button.cur{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-deep)}
+  .sb-tasklist button.done{border-color:var(--good);background:var(--good-wash);color:var(--good)}
+  .sb-prompt{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+  .sb-prompt .kicker{margin-bottom:.3rem}
+  .sb-prompt p{margin-bottom:.4rem;font-size:.95em}
+  .sb-hint{display:none;font-size:.88em;color:var(--muted);border-left:3px solid var(--amber);padding-left:.7rem;margin-top:.5rem}
+  .sb-hint.on{display:block}
+  .sb-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tools button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.82em;color:var(--ink)}
+  .sb-tools button:hover{border-color:var(--blue)}
+  .sb-editor textarea{width:100%;min-height:13rem;font-family:var(--mono);font-size:.9em;line-height:1.5;padding:.7rem .9rem;border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;tab-size:2}
+  .sb-editor textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  .sb-run{display:flex;gap:.5rem;align-items:center;margin:.5rem 0;flex-wrap:wrap}
+  .sb-run button{border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .sb-run .run{background:var(--blue);color:#fff}
+  .sb-run .check{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .sb-run .stat{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+  .sb-out{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.6rem .8rem;min-height:5rem;max-height:38vh;overflow:auto}
+  .sb-out .msg{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:.4rem}
+  .sb-out .msg.err{color:var(--bad);white-space:pre-wrap}
+  .sb-out .msg.ok{color:var(--good)}
+  .sb-out .msg.warn{color:var(--amber)}
+  .sb-out table.dt{font-size:.78em}
+  .sb-schema{display:none;font-family:var(--mono);font-size:.74rem;line-height:1.6;background:var(--blue-wash);border-radius:6px;padding:.6rem .8rem;color:var(--blue-deep);white-space:pre-wrap}
+  .sb-schema.on{display:block}
+  .sb-schema b{color:var(--amber)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4{grid-template-columns:1fr}
+    .sandbox{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+    .line-reveal{grid-template-columns:1fr}
+  }
+</style>
+
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A3.3 HL · Database programming</span>
+  <span class="timechip" id="timechip">105 min</span>
+</div>
+<span class="enginechip" id="enginechip">SQL engine · loading…</span>
+<div class="counter" id="counter">1 / 22</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- ============ 0 TITLE ============ -->
+<section class="slide" data-section="Welcome" data-time="105 min · 12:45–14:30">
+  <p class="kicker">IB DP Computer Science · Theme A3 Databases · HL only</p>
+  <h1>A3.3 Database Programming, the HL half<br><span class="accent">Aggregates · Views · Transactions</span></h1>
+  <p class="lead">SL SQL answers "which rows?". Today's SQL answers three bigger questions: <strong>what does the whole table say?</strong> (aggregates), <strong>can I save that question and reuse it?</strong> (views), and <strong>how do I change data without ever leaving it half-changed?</strong> (transactions). Same library database, same sandbox, everything runs for real.</p>
+  <table class="agenda">
+    <tr><td class="t">0–5</td><td>A question SL SQL can't answer</td><td class="s">hook</td></tr>
+    <tr><td class="t">5–30</td><td>Aggregate functions, GROUP BY, HAVING</td><td class="s">A3.3.4</td></tr>
+    <tr><td class="t">30–40</td><td>Predict the output</td><td class="s">A3.3.4</td></tr>
+    <tr><td class="t">40–65</td><td>Views: virtual vs materialized, and the seven benefits</td><td class="s">A3.3.5</td></tr>
+    <tr><td class="t">65–70</td><td>Break</td><td class="s"></td></tr>
+    <tr><td class="t">70–95</td><td>Transactions: ACID and BEGIN / COMMIT / ROLLBACK</td><td class="s">A3.3.6</td></tr>
+    <tr><td class="t">95–105</td><td>Exit ticket (the HL quiz) + homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen · click the bottom bar to jump · in a query box, ⌘/Ctrl + Enter runs the query</p>
+</section>
+
+<!-- ============ 1 HOOK ============ -->
+<section class="slide" data-section="Hook" data-time="5 min · 0–5">
+  <h2>Two questions the librarian asks every morning 📚</h2>
+  <p class="lead"><strong>1.</strong> How many books are out right now? &nbsp; <strong>2.</strong> Who has the most books out?</p>
+  <div class="grid cols2">
+    <div class="card"><h3>With last week's SQL</h3><pre class="sql">SELECT * FROM Loans
+WHERE ReturnDate IS NULL;</pre><p class="muted">…and then count the rows by hand. For question 2 you'd count per person by hand too. With 6 rows that's fine. With 60,000?</p></div>
+    <div>
+      <div class="sb-run"><button class="run" id="hookRun">▶ Answer both in one query each</button><span class="stat" id="hookStat">runs against the live library database</span></div>
+      <div class="sb-out" id="hookOut"><p class="msg">Results appear here.</p></div>
+    </div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><h3>The shift</h3><p>SL queries ask "<em>what does this row say?</em>". HL queries ask "<em>what does the whole table say?</em>". One number per table, or one number per <strong>group</strong>. That is A3.3.4, and it takes four new words: <code>COUNT</code>, <code>SUM</code>/<code>AVG</code>/<code>MAX</code>/<code>MIN</code>, <code>GROUP BY</code>, <code>HAVING</code>.</p></div></div>
+</section>
+
+<!-- ============ 2 FIVE AGGREGATES ============ -->
+<section class="slide" data-section="A3.3.4 Aggregates" data-time="25 min · 5–30">
+  <p class="kicker">A3.3.4 · Construct calculations within a database using SQL's aggregate functions</p>
+  <h2>Five functions that turn a column into one number</h2>
+  <div class="grid cols3 compact">
+    <div class="card"><p class="kicker">COUNT</p><p class="mono">SELECT COUNT(*) FROM Books;</p><p class="muted">How many rows. <code>COUNT(*)</code> counts every row; <code>COUNT(ReturnDate)</code> counts only rows where that column is not NULL.</p></div>
+    <div class="card"><p class="kicker">SUM</p><p class="mono">SELECT SUM(Price) FROM Orders;</p><p class="muted">Adds up a numeric column. Total revenue, total stock, total marks.</p></div>
+    <div class="card"><p class="kicker">AVG</p><p class="mono">SELECT AVG(PublicationYear) FROM Books;</p><p class="muted">Arithmetic mean of a numeric column. NULLs are left out of both the sum and the count.</p></div>
+    <div class="card"><p class="kicker">MAX</p><p class="mono">SELECT MAX(PublicationYear) FROM Books;</p><p class="muted">Largest value. Works on numbers, dates, and text (alphabetically last).</p></div>
+    <div class="card"><p class="kicker">MIN</p><p class="mono">SELECT MIN(DueDate) FROM Loans;</p><p class="muted">Smallest value. The earliest due date is the most overdue loan.</p></div>
+    <div class="card amber"><p class="kicker">AS</p><p class="mono">SELECT COUNT(*) AS BooksOut …</p><p class="muted">An alias names the result column. Not required, but the exam-friendly habit: the output reads like a report.</p></div>
+  </div>
+  <div class="card reveal"><div class="hidden-content"><h3>The NULL rule (a favorite exam point)</h3><p>Every aggregate <strong>ignores NULL</strong> except <code>COUNT(*)</code>. Loans has 10 rows, but 6 have no ReturnDate yet: <code>COUNT(*)</code> = 10, <code>COUNT(ReturnDate)</code> = 4. An AVG over a column with NULLs divides by the number of non-NULL values, not by the row count.</p></div></div>
+</section>
+
+<!-- ============ 3 GROUP BY STEPPER ============ -->
+<section class="slide" data-section="A3.3.4 Aggregates" data-time="A3.3.4">
+  <h2>GROUP BY: one number <em>per group</em></h2>
+  <div class="stepper" id="grpstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <h3>Without GROUP BY: the whole table becomes one row</h3>
+        <pre class="sql">SELECT COUNT(*) AS Loans FROM Loans;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>Loans</th></tr><tr><td>10</td></tr></table></div>
+        <p>Ten rows in, one row out. Useful, but it can't tell us <em>who</em> borrowed most.</p>
+      </div>
+      <div>
+        <h3>With GROUP BY: one row per distinct value</h3>
+        <pre class="sql">SELECT MemberID, COUNT(*) AS Loans
+FROM Loans
+GROUP BY MemberID;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>MemberID</th><th>Loans</th></tr><tr><td>1</td><td>2</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>2</td></tr><tr><td>4</td><td>2</td></tr><tr><td>5</td><td>2</td></tr></table></div>
+        <p>The database sorts the rows into piles by MemberID, then runs COUNT on <strong>each pile</strong>. Member 6 (Omar) has no pile: no loans, no row.</p>
+      </div>
+      <div>
+        <h3>Add a JOIN for names, a WHERE for "still out", an ORDER BY for ranking</h3>
+        <pre class="sql">SELECT m.LastName, COUNT(*) AS BooksOut
+FROM Loans l JOIN Members m ON l.MemberID = m.MemberID
+WHERE l.ReturnDate IS NULL
+GROUP BY m.LastName
+ORDER BY BooksOut DESC;</pre>
+        <div class="dt-wrap"><table class="dt"><tr><th>LastName</th><th>BooksOut</th></tr><tr><td>Petrov</td><td>2</td></tr><tr><td>Kostas</td><td>1</td></tr><tr><td>Okafor</td><td>1</td></tr><tr><td>Rios</td><td>1</td></tr><tr><td>Tanaka</td><td>1</td></tr></table></div>
+        <p>The hook query. Everything from last week still works; GROUP BY slots in <strong>after WHERE, before ORDER BY</strong>.</p>
+      </div>
+      <div>
+        <h3>The one rule that generates most errors</h3>
+        <pre class="sql danger">SELECT m.LastName, m.FirstName, COUNT(*)
+FROM Loans l JOIN Members m ON l.MemberID = m.MemberID
+GROUP BY m.LastName;        -- FirstName is neither grouped nor aggregated</pre>
+        <p><strong>Every column in SELECT must be either inside an aggregate or listed in GROUP BY.</strong> MySQL and PostgreSQL refuse to run this. SQLite quietly picks an arbitrary FirstName, which is worse. Fix: <code>GROUP BY m.LastName, m.FirstName</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 WHERE vs HAVING ============ -->
+<section class="slide" data-section="A3.3.4 Aggregates" data-time="A3.3.4">
+  <h2>WHERE filters rows <em>before</em> grouping. HAVING filters groups <em>after</em>.</h2>
+  <div class="card">
+    <div class="pipeline">
+      <span class="pstep">FROM / JOIN</span><span class="parrow">→</span>
+      <span class="pstep where">WHERE<br><small>rows in / rows out</small></span><span class="parrow">→</span>
+      <span class="pstep">GROUP BY<br><small>make the piles</small></span><span class="parrow">→</span>
+      <span class="pstep">aggregate<br><small>one number per pile</small></span><span class="parrow">→</span>
+      <span class="pstep having">HAVING<br><small>piles in / piles out</small></span><span class="parrow">→</span>
+      <span class="pstep">SELECT</span><span class="parrow">→</span>
+      <span class="pstep">ORDER BY</span>
+    </div>
+  </div>
+  <div class="grid cols2">
+    <div class="card"><h3>"Authors who wrote more than one book"</h3><pre class="sql">SELECT a.LastName, COUNT(*) AS Books
+FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID
+GROUP BY a.LastName
+HAVING COUNT(*) > 1;</pre><p class="muted">The condition is about a <strong>count</strong>, which only exists after grouping. WHERE can't see it; HAVING can.</p></div>
+    <div class="card"><h3>"Books per author, counting only books after 1960"</h3><pre class="sql">SELECT a.LastName, COUNT(*) AS Books
+FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID
+WHERE b.PublicationYear > 1960
+GROUP BY a.LastName;</pre><p class="muted">The condition is about a <strong>row</strong> (one book's year). WHERE removes those rows first; the piles are made from what survives.</p></div>
+  </div>
+  <p class="lead"><strong>Test:</strong> does the condition mention an aggregate (COUNT, SUM, AVG, MAX, MIN)? Then it's HAVING. Otherwise it's WHERE.</p>
+</section>
+
+<!-- ============ 5 SANDBOX A ============ -->
+<section class="slide sb-slide" data-section="A3.3.4 Aggregates" data-time="sandbox · 12 min · 18–30">
+  <h2>🧪 Sandbox A: one number per group</h2>
+  <p>Pick a task, write the query, <strong>Run</strong>, then <strong>Check</strong>. Column names in your output don't matter; the values do.</p>
+  <div class="sandbox" data-sb="agg"></div>
+</section>
+
+<!-- ============ 6 PREDICT ============ -->
+<section class="slide" data-section="A3.3.4 Aggregates" data-time="activity · 8 min · 30–38">
+  <h2>🎯 Predict the output</h2>
+  <p>No running: reason it from the library data, then click.</p>
+  <div id="predict">
+    <div class="q-item"><p class="q-text"><code>SELECT COUNT(*), COUNT(ReturnDate) FROM Loans;</code></p><div class="q-opts"><button>10, 10</button><button data-ok="1">10, 4</button><button>10, 6</button><button>4, 4</button></div><p class="q-why">COUNT(*) counts rows; COUNT(column) skips NULLs. Four loans have been returned.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT AVG(Price) FROM Orders;</code> if one order's Price were NULL, the average would be…</p><div class="q-opts"><button>Lower, NULL counts as 0</button><button data-ok="1">Unaffected by that row: it's skipped in both the sum and the count</button><button>NULL, one NULL poisons the result</button></div><p class="q-why">Aggregates ignore NULLs. The average is over the rows that have a value.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT Nationality, COUNT(*) FROM Authors GROUP BY Nationality;</code> — how many rows?</p><div class="q-opts"><button>6</button><button data-ok="1">5</button><button>1</button></div><p class="q-why">One row per distinct nationality: British, American, Nigerian, Japanese, Greek. American appears once with count 2.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT MemberID, COUNT(*) FROM Loans WHERE COUNT(*) > 1 GROUP BY MemberID;</code></p><div class="q-opts"><button>Five rows, all with 2</button><button data-ok="1">An error: an aggregate in WHERE</button><button>No rows</button></div><p class="q-why">WHERE runs before grouping, so no counts exist yet. This needs HAVING after GROUP BY.</p></div>
+    <div class="q-item"><p class="q-text"><code>SELECT MAX(LastName) FROM Authors;</code></p><div class="q-opts"><button>An error: MAX needs numbers</button><button data-ok="1">Orwell</button><button>Adichie</button></div><p class="q-why">MAX works on text too: alphabetically last. Orwell beats Murakami, Le Guin, Lee, Kazantzakis, Adichie.</p></div>
+    <div class="q-item"><p class="q-text">A query groups by <code>Nationality</code> and the SELECT list is <code>Nationality, LastName, COUNT(*)</code>. In a strict database (MySQL, PostgreSQL) this…</p><div class="q-opts"><button>Works: one row per author</button><button data-ok="1">Fails: LastName is neither grouped nor aggregated</button><button>Works: LastName is ignored</button></div><p class="q-why">Every non-aggregated column must be in GROUP BY. Two American authors can't share one row's LastName.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="predict">0</span> / 6</p>
+</section>
+
+<!-- ============ 7 VIEWS INTRO ============ -->
+<section class="slide" data-section="A3.3.5 Views" data-time="25 min · 38–63">
+  <p class="kicker">A3.3.5 · Describe different database views</p>
+  <h2>A view is a <em>saved query</em> that behaves like a table</h2>
+  <div class="grid cols2">
+    <div class="card"><h3>Define it once (DDL)</h3><pre class="sql">CREATE VIEW BooksOut AS
+SELECT b.Title, m.LastName, l.DueDate
+FROM Loans l
+JOIN Books b ON l.BookID = b.BookID
+JOIN Members m ON l.MemberID = m.MemberID
+WHERE l.ReturnDate IS NULL;</pre></div>
+    <div class="card"><h3>Use it forever (DML)</h3><pre class="sql">SELECT * FROM BooksOut;
+
+SELECT * FROM BooksOut
+WHERE DueDate &lt; '2026-09-03';   -- overdue only
+
+SELECT COUNT(*) FROM BooksOut;</pre><p class="muted">Two JOINs and a WHERE, hidden behind one name. The librarian never writes the join again.</p></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><h3>Live stream vs photograph 📷</h3><p>A <strong>virtual view</strong> is a live feed of the scoreboard: every time you look, the query runs again, so it is always current, but it costs processing every time. A <strong>materialized view</strong> is a photo of the scoreboard: instant to read, but it goes stale the moment a goal is scored, until you take a new photo (refresh). The next slides are those two ideas, then the seven reasons views exist.</p></div></div>
+</section>
+
+<!-- ============ 8 VIRTUAL vs MATERIALISED STEPPER ============ -->
+<section class="slide" data-section="A3.3.5 Views" data-time="A3.3.5">
+  <h2>Virtual vs materialized: the same query, computed live or stored</h2>
+  <div class="stepper" id="viewstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on">
+        <h3>One question: revenue per city (bubble-tea shop)</h3>
+        <div class="grid cols2">
+          <div><p class="kicker">Virtual view</p><pre class="sql">CREATE VIEW CityRevenue AS
+SELECT c.City, SUM(o.Price) AS Revenue
+FROM Customers c JOIN Orders o
+  ON c.CustomerID = o.CustomerID
+GROUP BY c.City;</pre><p class="muted">Stores the query. Nothing else.</p></div>
+          <div><p class="kicker">Materialized view</p><pre class="sql">CREATE MATERIALIZED VIEW CityRevenueSnap AS
+SELECT c.City, SUM(o.Price) AS Revenue
+FROM Customers c JOIN Orders o
+  ON c.CustomerID = o.CustomerID
+GROUP BY c.City;</pre><p class="muted">Runs the query once and <strong>stores the result rows</strong> like a table.</p></div>
+        </div>
+        <div class="dt-wrap"><table class="dt"><caption>Both show the same thing right now</caption><tr><th>City</th><th>Revenue</th></tr><tr><td>Bristol</td><td>5.80</td></tr><tr><td>London</td><td>27.80</td></tr><tr><td>Manchester</td><td>4.90</td></tr></table></div>
+      </div>
+      <div>
+        <h3>A new order arrives: Bilal (Manchester) buys a 4.20 Lychee Tea</h3>
+        <pre class="sql">INSERT INTO Orders VALUES (109, 2, 'Lychee Tea', 4.20);</pre>
+        <div class="grid cols2">
+          <div class="dt-wrap"><table class="dt"><caption>Virtual: re-runs the query</caption><tr><th>City</th><th>Revenue</th></tr><tr><td>Bristol</td><td>5.80</td></tr><tr><td>London</td><td>27.80</td></tr><tr><td class="new">Manchester</td><td class="new">9.10</td></tr></table></div>
+          <div class="dt-wrap"><table class="dt"><caption>Materialized: still the old photo</caption><tr><th>City</th><th>Revenue</th></tr><tr><td>Bristol</td><td>5.80</td></tr><tr><td>London</td><td>27.80</td></tr><tr><td class="flag">Manchester</td><td class="flag">4.90</td></tr></table></div>
+        </div>
+        <p>The snapshot is <strong>stale</strong> until someone runs <code>REFRESH MATERIALIZED VIEW CityRevenueSnap;</code>. That is the trade: fast reads, possibly old data.</p>
+      </div>
+      <div>
+        <h3>The comparison the exam wants</h3>
+        <div class="dt-wrap"><table class="dt">
+          <tr><th>Feature</th><th>Virtual view</th><th>Materialized (snapshot) view</th></tr>
+          <tr><td>Data storage</td><td>None: only the query is stored</td><td>Result rows stored physically (uses space)</td></tr>
+          <tr><td>Performance</td><td>Recomputed on every read; can be slow for big joins</td><td>Fast repeated reads: already computed</td></tr>
+          <tr><td>Freshness</td><td>Always up to date</td><td>Stale between refreshes; refresh costs time</td></tr>
+          <tr><td>Typical use</td><td>Real-time reporting, access control, simplifying queries</td><td>Dashboards, analytics, data warehouses, heavy queries run often</td></tr>
+          <tr><td>Updatable?</td><td>Sometimes (single table, no joins or aggregates)</td><td>Read-only; changes only by refresh</td></tr>
+        </table></div>
+        <p class="muted">SQLite (this sandbox) has no materialized views. You can fake one with <code>CREATE TABLE CityRevenueSnap AS SELECT …</code>, which is exactly what a snapshot is: a table of results.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 SEVEN BENEFITS ============ -->
+<section class="slide" data-section="A3.3.5 Views" data-time="A3.3.5">
+  <h2>Seven reasons views exist (the syllabus list)</h2>
+  <p>Click each card. Every one is a library example you could write today.</p>
+  <div class="grid cols4 compact">
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">1 · Hide complexity</p><p><code>BooksOut</code> hides two JOINs and a WHERE. The user sees one flat table.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">2 · Consistency</p><p>"Overdue" is defined <em>once</em> in the view. Every report uses the same rule; nobody writes their own slightly different WHERE.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">3 · Data independence</p><p>Split Members into two tables next year? Rewrite the view's query; every app that reads <code>BooksOut</code> keeps working unchanged.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">4 · Performance</p><p>Materialized views make expensive, frequent queries instant. Virtual views cost nothing to store but recompute each time.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">5 · Query simplification</p><p><code>SELECT COUNT(*) FROM BooksOut</code> instead of a three-table join. Fewer bugs, shorter code.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">6 · Read-only or updatable</p><p>A view on a single table with no joins or aggregates can be updated through. A join or GROUP BY view is read-only: the DBMS can't tell which base row to change.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">7 · Security</p><p><code>MembersPublic</code> shows names but not Address or Phone. Grant staff access to the view, never to the table.</p></div></div>
+    <div class="card amber"><p class="kicker">Exam verb</p><p><em>Describe</em> different database views: name the type, say how it works, give one benefit with an example.</p></div>
+  </div>
+</section>
+
+<!-- ============ 10 SANDBOX B ============ -->
+<section class="slide sb-slide" data-section="A3.3.5 Views" data-time="sandbox · 10 min · 50–60">
+  <h2>🧪 Sandbox B: build views</h2>
+  <p>Create each view with the exact name given, then Check queries it. <strong>Reset database</strong> if you want to recreate a view with the same name.</p>
+  <div class="sandbox" data-sb="views"></div>
+</section>
+
+<!-- ============ 11 WHICH VIEW QUIZ ============ -->
+<section class="slide" data-section="A3.3.5 Views" data-time="activity · 3 min · 60–63">
+  <h2>🎯 Virtual or materialized?</h2>
+  <div id="whichview">
+    <div class="q-item"><p class="q-text">A bank app shows a customer their current balance and last five transactions.</p><div class="q-opts"><button data-ok="1">Virtual</button><button>Materialized</button></div><p class="q-why">Must be current to the second; the query is cheap. Live window.</p></div>
+    <div class="q-item"><p class="q-text">A head-office dashboard shows total sales per branch per month, over 40 million rows, viewed by 300 managers every morning.</p><div class="q-opts"><button>Virtual</button><button data-ok="1">Materialized</button></div><p class="q-why">Expensive query, read constantly, yesterday's data is fine. Compute once overnight, read the snapshot all day.</p></div>
+    <div class="q-item"><p class="q-text">Reception staff must see members' names but never their addresses or phone numbers.</p><div class="q-opts"><button data-ok="1">Virtual</button><button>Materialized</button></div><p class="q-why">Security via a column-restricted view; the data must be live and it's a single-table query. (Materialized would work but stores a needless copy.)</p></div>
+    <div class="q-item"><p class="q-text">Through which of these views can you run an UPDATE?</p><div class="q-opts"><button>BooksOut (three tables joined)</button><button>AuthorBookCounts (GROUP BY + COUNT)</button><button data-ok="1">MembersPublic (one table, three columns)</button></div><p class="q-why">Only a single-table view without joins or aggregates maps each view row to exactly one base row.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="whichview">0</span> / 4</p>
+</section>
+
+<!-- ============ 12 BREAK ============ -->
+<section class="slide" data-section="Break" data-time="5 min · 63–68">
+  <h2>Break ☕</h2>
+  <div style="text-align:center;margin:2rem 0">
+    <div class="countdown" id="cd">05:00</div>
+    <div class="cd-ctrl" style="justify-content:center"><button data-cd="start">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="-60">&minus;1</button><button data-cd="+60">+1</button></div>
+  </div>
+  <p class="lead" style="text-align:center;max-width:none">Back at the beep. Next: the undo button that SL SQL doesn't have.</p>
+</section>
+
+<!-- ============ 13 TRANSACTIONS HOOK ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="27 min · 68–95">
+  <p class="kicker">A3.3.6 · Describe how transactions maintain data integrity in a database</p>
+  <h2>Amara pays Chen 5.00 for her share of the boba order</h2>
+  <div class="grid cols2">
+    <div class="card"><h3>Two statements</h3><pre class="sql">UPDATE Accounts SET Balance = Balance - 5
+WHERE Owner = 'Amara';
+-- 💥 power cut here
+UPDATE Accounts SET Balance = Balance + 5
+WHERE Owner = 'Chen';</pre></div>
+    <div class="card"><h3>What the accounts look like after the crash</h3>
+      <div class="dt-wrap"><table class="dt"><tr><th>Owner</th><th>Before</th><th>After crash</th></tr><tr><td>Amara</td><td>20.00</td><td class="flag">15.00</td></tr><tr><td>Chen</td><td>5.00</td><td class="flag">5.00</td></tr><tr><td><em>Total</em></td><td>25.00</td><td class="flag">20.00</td></tr></table></div>
+      <p>Five pounds vanished. Neither statement was wrong. The <strong>gap between them</strong> was.</p></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><h3>A transaction: several statements that succeed or fail <em>as one</em></h3><p>Wrap both UPDATEs in a transaction and the database promises: either both happen, or neither does. The rules that make that promise are called <strong>ACID</strong>; the commands that draw the boundaries are <strong>BEGIN TRANSACTION, COMMIT, ROLLBACK</strong>.</p></div></div>
+</section>
+
+<!-- ============ 14 ACID ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="A3.3.6">
+  <h2>ACID: four promises, each stopping a specific disaster</h2>
+  <div class="grid cols4 compact">
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">A · Atomicity</p><p><strong>All or nothing.</strong> If any step fails, every step is undone (rolled back).</p><p class="muted">Stops: the vanished 5.00. Debit without credit can't survive.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">C · Consistency</p><p><strong>Valid state to valid state.</strong> Every rule (PK, FK, datatypes, CHECK, business rules) holds when the transaction ends.</p><p class="muted">Stops: a balance going negative; a loan for a member who doesn't exist. The transaction is refused.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">I · Isolation</p><p><strong>Concurrent transactions don't see each other's half-done work.</strong> The result is as if they ran one after another.</p><p class="muted">Stops: two shoppers both buying the last item; two clerks overwriting each other's edit.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">D · Durability</p><p><strong>Once committed, it stays.</strong> Written to permanent storage and logs; survives a crash a millisecond later.</p><p class="muted">Stops: a confirmed ticket sale disappearing when the server restarts.</p></div></div>
+  </div>
+  <div class="card"><h3>The library version</h3><p>Borrowing a book is a transaction: insert the Loans row <em>and</em> mark the copy unavailable. Atomicity: never one without the other. Consistency: the MemberID must exist (FK). Isolation: two members can't both borrow the last copy in the same second. Durability: once the desk says "done", a power cut can't undo it.</p></div>
+</section>
+
+<!-- ============ 15 ISOLATION ANOMALIES ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="A3.3.6">
+  <h2>What goes wrong without isolation</h2>
+  <div class="grid cols3">
+    <div class="card"><h3>Dirty read</h3><p>Transaction B reads Amara's balance <em>while</em> A's transfer is half-done and not yet committed. A then rolls back. B acted on data that never officially existed.</p></div>
+    <div class="card"><h3>Lost update</h3><p>Two clerks open the same member record. Clerk A changes the address and saves. Clerk B, still looking at the old screen, changes the phone number and saves. A's address change is silently gone.</p></div>
+    <div class="card"><h3>Phantom read</h3><p>A report counts overdue loans: 2. Meanwhile someone inserts another overdue loan. The same report, re-run inside the same transaction, now says 3. Rows appeared from nowhere.</p></div>
+  </div>
+  <div class="card amber"><h3>How the DBMS prevents them</h3><p><strong>Locks</strong> on the rows a transaction is changing, so others wait or read the last committed value. Stronger isolation = fewer anomalies but less concurrency; the trade-off is a design choice.</p></div>
+</section>
+
+<!-- ============ 16 TCL ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="A3.3.6">
+  <h2>TCL: three commands that draw the boundaries</h2>
+  <div class="grid cols3">
+    <div class="card"><p class="kicker">Start</p><h3><code>BEGIN TRANSACTION;</code></h3><p>Everything after this is <strong>provisional</strong>. Other users can't see it yet. (SQLite also accepts plain <code>BEGIN;</code>.)</p></div>
+    <div class="card"><p class="kicker">Happy ending</p><h3><code>COMMIT;</code></h3><p>Make every change since BEGIN <strong>permanent</strong> and visible to everyone. This is the moment durability kicks in.</p></div>
+    <div class="card"><p class="kicker">Escape hatch</p><h3><code>ROLLBACK;</code></h3><p><strong>Discard</strong> every change since BEGIN. The database is exactly as it was before. The undo button.</p></div>
+  </div>
+  <pre class="sql">BEGIN TRANSACTION;
+UPDATE Accounts SET Balance = Balance - 5 WHERE Owner = 'Amara';
+UPDATE Accounts SET Balance = Balance + 5 WHERE Owner = 'Chen';
+COMMIT;                     -- both, or (if anything failed before this line) neither</pre>
+  <div class="grid cols2">
+    <div class="card"><h3>If step 2 fails</h3><pre class="sql">BEGIN TRANSACTION;
+UPDATE Accounts SET Balance = Balance - 5 WHERE Owner = 'Amara';
+-- error here
+ROLLBACK;                   -- Amara's 5 comes back</pre></div>
+    <div class="card"><h3>DDL vs DML vs TCL</h3><p>DDL builds structure (CREATE, ALTER, DROP). DML changes rows (SELECT, INSERT, UPDATE, DELETE). <strong>TCL manages transactions</strong> (BEGIN, COMMIT, ROLLBACK). DDL changes usually can't be rolled back; DML changes can, until COMMIT.</p></div>
+  </div>
+</section>
+
+<!-- ============ 17 ROLLBACK LIVE ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="live demo · 4 min">
+  <h2>The undo button, live</h2>
+  <p class="lead">Last week's disaster, inside a transaction. Watch the row count.</p>
+  <div class="stepper" id="rbstep">
+    <div class="step-ctrl"><button class="ghost" data-dir="-1">◂ Back</button><button data-dir="1">Next ▸</button><span class="steplabel" data-label></span></div>
+    <div class="step-panes">
+      <div class="on"><pre class="sql">BEGIN TRANSACTION;
+DELETE FROM Loans;                 -- no WHERE. Every loan.
+SELECT COUNT(*) FROM Loans;        -- → 0. It really happened… provisionally.</pre><p>Inside the transaction, the loans are gone. Any query <em>we</em> run sees 0. Other users (isolation) still see 10.</p></div>
+      <div><pre class="sql">ROLLBACK;
+SELECT COUNT(*) FROM Loans;        -- → 10. As if nothing happened.</pre><p>Atomicity in action: the DELETE was part of a unit of work that was abandoned, so it is undone completely. Had we typed COMMIT instead, durability would have made the loss permanent.</p></div>
+      <div><h3>Consistency, live</h3><pre class="sql">BEGIN TRANSACTION;
+UPDATE Accounts SET Balance = Balance - 100 WHERE Owner = 'Amara';
+-- ✗ CHECK constraint failed: Balance &gt;= 0
+ROLLBACK;</pre><p>Accounts has a rule: <code>CHECK (Balance &gt;= 0)</code>. The database refuses the step that would break it, and ROLLBACK returns to the last valid state. The total across both accounts stays 25.00 whatever we try.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18 SANDBOX C ============ -->
+<section class="slide sb-slide" data-section="A3.3.6 Transactions" data-time="sandbox · 8 min · 82–90">
+  <h2>🧪 Sandbox C: transactions</h2>
+  <p>Accounts: Amara 20.00, Chen 5.00, and balances can't go below zero. Check looks at the table afterward, so run your statements first.</p>
+  <div class="sandbox" data-sb="tcl"></div>
+</section>
+
+<!-- ============ 19 ACID QUIZ ============ -->
+<section class="slide" data-section="A3.3.6 Transactions" data-time="activity · 5 min · 90–95">
+  <h2>🎯 Which ACID property?</h2>
+  <div id="acidquiz">
+    <div class="q-item"><p class="q-text">A customer withdraws $50; the system crashes midway. On restart, the balance is exactly what it was before the attempt.</p><div class="q-opts"><button data-ok="1">Atomicity</button><button>Consistency</button><button>Isolation</button><button>Durability</button></div><p class="q-why">All-or-nothing: the half-finished withdrawal was rolled back.</p></div>
+    <div class="q-item"><p class="q-text">A library rule says borrowed copies can't exceed copies owned. A transaction that would break the rule is refused.</p><div class="q-opts"><button>Atomicity</button><button data-ok="1">Consistency</button><button>Isolation</button><button>Durability</button></div><p class="q-why">Valid state to valid state: constraints must hold at commit.</p></div>
+    <div class="q-item"><p class="q-text">Two shoppers click "buy" on the last item in the same second. Exactly one succeeds; the other is told it's out of stock.</p><div class="q-opts"><button>Atomicity</button><button>Consistency</button><button data-ok="1">Isolation</button><button>Durability</button></div><p class="q-why">Concurrent transactions behaved as if run one after the other.</p></div>
+    <div class="q-item"><p class="q-text">A customer's new address is saved. The server loses power seconds later and restarts. The new address is still there.</p><div class="q-opts"><button>Atomicity</button><button>Consistency</button><button>Isolation</button><button data-ok="1">Durability</button></div><p class="q-why">Committed changes survive failure: written to permanent storage.</p></div>
+    <div class="q-item"><p class="q-text">Which command undoes every change since BEGIN TRANSACTION?</p><div class="q-opts"><button>COMMIT</button><button data-ok="1">ROLLBACK</button><button>DELETE</button><button>DROP</button></div><p class="q-why">ROLLBACK discards; COMMIT keeps. DELETE and DROP are DML/DDL, not TCL.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="acidquiz">0</span> / 5</p>
+</section>
+
+<!-- ============ 20 EXIT TICKET ============ -->
+<section class="slide" data-section="Exit ticket" data-time="8 min · 95–103">
+  <h2>Exit ticket: the A3.3 HL quiz</h2>
+  <p class="muted">On paper, on your own, 6 minutes. Then self-mark from the reveals.</p>
+  <div class="q-item"><p class="q-text">1. Construct an SQL query that shows each <code>Nationality</code> in the Authors table and the number of authors of that nationality. <span class="muted">[3]</span></p><div class="card reveal"><div class="hidden-content"><pre class="sql">SELECT Nationality, COUNT(*) AS Authors
+FROM Authors
+GROUP BY Nationality;</pre><p><strong>Markscheme:</strong> SELECT Nationality with COUNT(*) [1]; FROM Authors [1]; GROUP BY Nationality [1]. No mark lost for a missing alias.</p></div></div></div>
+  <div class="q-item"><p class="q-text">2. Distinguish between a virtual view and a materialized view. <span class="muted">[2]</span></p><div class="card reveal"><div class="hidden-content"><p><strong>Markscheme:</strong> a virtual view stores only the query and re-runs it on each access, so it is always current but recomputed every time [1]; a materialized view stores the query's result rows, so reads are fast but the data is stale until refreshed [1].</p></div></div></div>
+  <div class="q-item"><p class="q-text">3. Explain the difference between WHERE and HAVING in a query that uses GROUP BY. <span class="muted">[2]</span></p><div class="card reveal"><div class="hidden-content"><p><strong>Markscheme:</strong> WHERE filters individual rows before grouping and cannot use aggregates [1]; HAVING filters the groups after aggregation, so it can test COUNT/SUM/AVG etc. [1].</p></div></div></div>
+  <div class="q-item"><p class="q-text">4. A bank transfer debits one account and credits another. Describe how atomicity maintains data integrity if the system fails between the two steps. <span class="muted">[2]</span></p><div class="card reveal"><div class="hidden-content"><p><strong>Markscheme:</strong> the two updates are one transaction treated as a single unit [1]; because the second step did not complete, the whole transaction is rolled back so the debit is undone and no money is lost [1]. (Accept mention of ROLLBACK / all-or-nothing.)</p></div></div></div>
+</section>
+
+<!-- ============ 21 WRAP ============ -->
+<section class="slide" data-section="Wrap" data-time="fin · 103–105">
+  <h2>You can now…</h2>
+  <div class="grid cols2">
+    <div class="card"><p>☑ Construct queries with <strong>COUNT, SUM, AVG, MAX, MIN</strong>, and explain the NULL rule (A3.3.4)</p><p>☑ Use <strong>GROUP BY</strong> for per-group results and <strong>HAVING</strong> to filter groups; say why WHERE can't (A3.3.4)</p><p>☑ Create and query a <strong>view</strong>; distinguish <strong>virtual</strong> from <strong>materialized</strong>; give the seven benefits (A3.3.5)</p></div>
+    <div class="card"><p>☑ Describe how <strong>ACID</strong> keeps data correct, with a failure each property prevents (A3.3.6)</p><p>☑ Use <strong>BEGIN TRANSACTION, COMMIT, ROLLBACK</strong> and explain what each does (A3.3.6)</p><p>☑ Tell DDL, DML and TCL apart</p></div>
+  </div>
+  <p class="lead"><strong>Homework, due Fri 11 Sep at 12:25:</strong> InThinking eBook pages <strong>A 3.4.1</strong> (types of database) and <strong>A 3.4.2</strong> (data warehouses), and their two worksheets. Finish any A 3.3.4–3.3.6 worksheet questions you didn't reach today. <strong>Tube Line Route Planner</strong> is also due Friday 12:25.</p>
+  <p class="muted">Friday: whole-unit wrap-up with SL. Tue 15 Sep: Major Assessment on A3, with an HL section on today's material and A3.4.</p>
+</section>
+
+</div>
+
+<script>
+(function(){
+  /* ---------------- deck nav ---------------- */
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+' — slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='A3.3 HL · '+(slides[cur].dataset.section||'Database programming');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  /* ---------------- reveals ---------------- */
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  /* ---------------- line reveal (CREATE TABLE) ---------------- */
+  document.querySelectorAll('.line-reveal').forEach(box=>{
+    const ls=[...box.querySelectorAll('.l')],ms=[...box.querySelectorAll('.m')];
+    ls.forEach((l,i)=>{l.setAttribute('tabindex','0');
+      const on=()=>{l.classList.add('on');ms[i].classList.add('on');};
+      l.addEventListener('click',on);l.addEventListener('keydown',e=>{if(e.key==='Enter')on();});
+    });
+  });
+
+  /* ---------------- quizzes ---------------- */
+  const scores={};
+  ['predict','whichview','acidquiz'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+  /* ---------------- steppers ---------------- */
+  document.querySelectorAll('.stepper').forEach(st=>{
+    const panes=[...st.querySelectorAll('.step-panes>div')];
+    const label=st.querySelector('[data-label]');
+    let i=0;
+    function show(){panes.forEach((p,j)=>p.classList.toggle('on',j===i));if(label)label.textContent='step '+(i+1)+' of '+panes.length;}
+    st.querySelectorAll('.step-ctrl button[data-dir]').forEach(b=>{
+      b.addEventListener('click',()=>{i=Math.min(panes.length-1,Math.max(0,i+ +b.dataset.dir));show();});
+    });
+    show();
+  });
+
+  /* ---------------- SQL syntax coloring for static blocks ---------------- */
+  const KW=/\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|ORDER|BY|ASC|DESC|INNER|LEFT|RIGHT|FULL|OUTER|JOIN|ON|AS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|INDEX|ADD|PRIMARY|FOREIGN|KEY|REFERENCES|UNIQUE|INTEGER|INT|VARCHAR|TEXT|DATE|DECIMAL|COMMIT|GROUP|HAVING)\b/gi;
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function color(src){
+    const parts=[];let re=/('(?:[^']|'')*')|(--[^\n]*)/g,last=0,m;
+    while((m=re.exec(src))){
+      parts.push(plain(src.slice(last,m.index)));
+      if(m[1])parts.push('<span class="str">'+esc(m[1])+'</span>');else parts.push('<span class="cmt">'+esc(m[2])+'</span>');
+      last=re.lastIndex;
+    }
+    parts.push(plain(src.slice(last)));
+    return parts.join('');
+    function plain(t){return esc(t).replace(KW,'<span class="kw">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>');}
+  }
+  document.querySelectorAll('pre.sql').forEach(p=>{p.innerHTML=color(p.textContent);});
+
+  /* ---------------- countdown ---------------- */
+  const cd=document.getElementById('cd');
+  if(cd){
+    let total=720,left=720,timer=null;
+    function render(){
+      const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');
+      cd.textContent=m+':'+s;cd.classList.toggle('low',left<=60);
+    }
+    function beep(){
+      try{const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        [0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});
+      }catch(e){}
+    }
+    document.querySelectorAll('[data-cd]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const a=b.dataset.cd;
+        if(a==='start'&&!timer){timer=setInterval(()=>{left--;render();if(left<=0){clearInterval(timer);timer=null;beep();}},1000);}
+        else if(a==='pause'){clearInterval(timer);timer=null;}
+        else if(a==='reset'){clearInterval(timer);timer=null;left=total;render();}
+        else{left=Math.max(0,left+ +a);render();}
+      });
+    });
+    render();
+  }
+
+  /* ================= SQL ENGINE ================= */
+  const SEED=`
+CREATE TABLE Authors (AuthorID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Nationality VARCHAR(40));
+CREATE TABLE Books (BookID INTEGER PRIMARY KEY, Title VARCHAR(100) NOT NULL, ISBN VARCHAR(13) UNIQUE, PublicationYear INTEGER, AuthorID INTEGER, FOREIGN KEY (AuthorID) REFERENCES Authors(AuthorID));
+CREATE TABLE Members (MemberID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Address VARCHAR(120), Phone VARCHAR(20));
+CREATE TABLE Loans (LoanID INTEGER PRIMARY KEY, BookID INTEGER, MemberID INTEGER, LoanDate DATE, DueDate DATE, ReturnDate DATE, FOREIGN KEY (BookID) REFERENCES Books(BookID), FOREIGN KEY (MemberID) REFERENCES Members(MemberID));
+INSERT INTO Authors VALUES (1,'George','Orwell','British'),(2,'Harper','Lee','American'),(3,'Chimamanda','Adichie','Nigerian'),(4,'Haruki','Murakami','Japanese'),(5,'Ursula','Le Guin','American'),(6,'Nikos','Kazantzakis','Greek');
+INSERT INTO Books VALUES (1,'1984','9780451524935',1949,1),(2,'Animal Farm','9780451526342',1945,1),(3,'To Kill a Mockingbird','9780060935467',1960,2),(4,'Half of a Yellow Sun','9780007200283',2006,3),(5,'Americanah','9780307455925',2013,3),(6,'Kafka on the Shore','9781400079278',2002,4),(7,'Norwegian Wood','9780375704024',1987,4),(8,'A Wizard of Earthsea','9780547773742',1968,5),(9,'The Left Hand of Darkness','9780441478125',1969,5),(10,'Zorba the Greek','9780571241705',1946,6);
+INSERT INTO Members VALUES (1,'Maria','Kostas','4 Lime Walk','07911 000101'),(2,'Leo','Petrov','19 Mill Lane','07911 000102'),(3,'Ana','Rios','7 Station Rd','07911 000103'),(4,'Sam','Okafor','22 Park Ave','07911 000104'),(5,'Yuki','Tanaka','3 Orchard Cl','07911 000105'),(6,'Omar','Haddad','88 High St','07911 000106');
+INSERT INTO Loans VALUES (1,1,1,'2026-08-20','2026-09-03','2026-08-30'),(2,4,1,'2026-08-25','2026-09-08',NULL),(3,3,2,'2026-08-10','2026-08-24',NULL),(4,6,3,'2026-08-28','2026-09-11',NULL),(5,10,4,'2026-08-01','2026-08-15','2026-08-14'),(6,2,4,'2026-08-18','2026-09-01',NULL),(7,8,5,'2026-08-29','2026-09-12',NULL),(8,5,2,'2026-08-30','2026-09-13',NULL),(9,9,3,'2026-07-15','2026-07-29','2026-07-28'),(10,7,5,'2026-08-05','2026-08-19','2026-08-19');
+CREATE TABLE Customers (CustomerID INTEGER PRIMARY KEY, Name TEXT, City TEXT);
+CREATE TABLE Orders (OrderID INTEGER PRIMARY KEY, CustomerID INTEGER, Drink TEXT, Price REAL);
+INSERT INTO Customers VALUES (1,'Amara','London'),(2,'Bilal','Manchester'),(3,'Chen','London'),(4,'Diego','Bristol'),(5,'Esra','Manchester');
+INSERT INTO Orders VALUES (101,1,'Taro Milk Tea',5.20),(102,1,'Matcha Latte',5.80),(103,2,'Brown Sugar Boba',4.90),(104,3,'Taro Slush',6.40),(105,3,'Mango Green Tea',5.50),(106,4,'Matcha Latte',5.80),(107,3,'Brown Sugar Boba',4.90),(108,9,'Lychee Tea',5.00);
+CREATE TABLE Accounts (AccountID INTEGER PRIMARY KEY, Owner TEXT, Balance REAL CHECK (Balance >= 0));
+INSERT INTO Accounts VALUES (1,'Amara',20.00),(2,'Chen',5.00);
+`;
+  const SCHEMA_TEXT=`<b>Authors</b>(AuthorID PK, FirstName, LastName, Nationality)
+<b>Books</b>(BookID PK, Title, ISBN, PublicationYear, AuthorID FK→Authors)
+<b>Members</b>(MemberID PK, FirstName, LastName, Address, Phone)
+<b>Loans</b>(LoanID PK, BookID FK→Books, MemberID FK→Members, LoanDate, DueDate, ReturnDate)
+<b>Customers</b>(CustomerID PK, Name, City)   <b>Orders</b>(OrderID PK, CustomerID, Drink, Price)
+<b>Accounts</b>(AccountID PK, Owner, Balance CHECK ≥ 0)
+Dates are text 'YYYY-MM-DD'. Today is '2026-09-03'. Paste the InThinking A 3.3.4 worksheet's CREATE/INSERT block here if you want its tables.`;
+
+  let SQLmod=null,db=null;
+  const chip=document.getElementById('enginechip');
+  function freshDb(){const d=new SQLmod.Database();d.run('PRAGMA foreign_keys=ON;');d.run(SEED);return d;}
+  function resetDb(){if(!SQLmod)return;if(db)db.close();db=freshDb();}
+  function engineReady(){return !!db;}
+
+  if(typeof initSqlJs==='function'){
+    initSqlJs().then(SQL=>{SQLmod=SQL;db=freshDb();chip.textContent='SQL engine · ready';chip.classList.add('ok');})
+      .catch(e=>{chip.textContent='SQL engine · failed to load';chip.classList.add('err');});
+  }else{chip.textContent='SQL engine · failed to load';chip.classList.add('err');}
+
+  /* run SQL on a db; returns {cols, rows, changes} of the last result set */
+  function runSql(d,sql,lenient){
+    let cols=[],rows=[],any=false;
+    for(const st of d.iterateStatements(sql)){
+      const c=st.getColumnNames();
+      if(c.length){cols=c;rows=[];any=true;while(st.step())rows.push(st.get());}
+      else{try{st.step();}catch(e){if(!(lenient&&/constraint/i.test(e.message)))throw e;}}
+    }
+    return {cols,rows,any,changes:d.getRowsModified()};
+  }
+  function friendly(msg){
+    if(/CHECK constraint/i.test(msg))return msg+' — a rule on the table refused this change (Accounts: Balance must stay ≥ 0). The transaction is still open: ROLLBACK it.';
+    if(/no such table/i.test(msg))return msg+' — if that is a view, create it first (task 1); if it is a worksheet table, paste its CREATE block first.';
+    if(/cannot start a transaction within a transaction/i.test(msg))return msg+' — you already ran BEGIN. COMMIT or ROLLBACK first (or Reset database).';
+    if(/cannot rollback|cannot commit/i.test(msg))return msg+' — there is no open transaction. Run BEGIN first.';
+    if(/because it is a view/i.test(msg))return msg+' — a view built on a join or aggregate is read-only. Change the base table instead.';
+    if(/misuse of aggregate/i.test(msg))return msg+' — an aggregate in WHERE. Counts only exist after GROUP BY: use HAVING.';
+    if(/already exists/i.test(msg))return msg+' — Reset database, or DROP VIEW name; first.';
+    if(/UNIQUE constraint/i.test(msg))return msg+' — that row already exists. You probably ran the statement twice (Reset database to start over).';
+    if(/FOREIGN KEY constraint/i.test(msg))return msg+' — the value refers to a row that does not exist in the other table.';
+    if(/no such column/i.test(msg))return msg+' — check spelling, and prefix with the table alias if two tables share the name.';
+    if(/ambiguous column/i.test(msg))return msg+' — say which table: b.Title, a.LastName.';
+    return msg;
+  }
+  function norm(v){return v===null||v===undefined?'NULL':String(v);}
+  function sameRows(a,b,ordered){
+    const A=a.map(r=>r.map(norm).join('')),B=b.map(r=>r.map(norm).join(''));
+    if(A.length!==B.length)return false;
+    if(!ordered){A.sort();B.sort();}
+    return A.every((x,i)=>x===B[i]);
+  }
+  function renderTable(out,cols,rows,limit){
+    limit=limit||60;
+    let h='<div class="dt-wrap"><table class="dt"><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>';
+    rows.slice(0,limit).forEach(r=>{h+='<tr>'+r.map(v=>v===null?'<td class="null">NULL</td>':'<td>'+esc(String(v))+'</td>').join('')+'</tr>';});
+    h+='</table></div>';
+    if(rows.length>limit)h+='<p class="msg">… '+(rows.length-limit)+' more rows not shown</p>';
+    out.insertAdjacentHTML('beforeend',h);
+  }
+
+  /* ---------------- hook ---------------- */
+  const hookRun=document.getElementById('hookRun');
+  if(hookRun){
+    hookRun.addEventListener('click',()=>{
+      const out=document.getElementById('hookOut');
+      if(!engineReady()){out.innerHTML='<p class="msg warn">SQL engine not ready yet (see chip top right).</p>';return;}
+      try{
+        const q1='SELECT COUNT(*) AS BooksOut FROM Loans WHERE ReturnDate IS NULL;';
+        const q2="SELECT m.LastName, COUNT(*) AS BooksOut FROM Loans l JOIN Members m ON l.MemberID = m.MemberID WHERE l.ReturnDate IS NULL GROUP BY m.LastName ORDER BY BooksOut DESC, m.LastName;";
+        const r1=runSql(db,q1),r2=runSql(db,q2);
+        out.innerHTML='<p class="msg ok">'+esc(q1)+'</p>';renderTable(out,r1.cols,r1.rows);
+        out.insertAdjacentHTML('beforeend','<p class="msg ok">'+esc(q2)+'</p>');renderTable(out,r2.cols,r2.rows);
+        document.getElementById('hookStat').textContent='one row per table, then one row per member';
+      }catch(e){out.innerHTML='<p class="msg err">'+esc(e.message)+'</p>';}
+    });
+  }
+
+  /* ---------------- sandboxes ---------------- */
+  const SANDBOXES={
+    agg:{answers:true,starter:'SELECT COUNT(*) AS BooksOut FROM Loans WHERE ReturnDate IS NULL;',tasks:[
+      {name:'T1',title:'COUNT',prompt:'How many <strong>books</strong> does the library own? One number.',hint:'SELECT COUNT(*) FROM Books;',ref:"SELECT COUNT(*) FROM Books;"},
+      {name:'T2',title:'MIN MAX AVG',prompt:'In one query: the <strong>earliest</strong> publication year, the <strong>latest</strong>, and the <strong>average</strong>, across all books.',hint:'Three aggregates in one SELECT list, separated by commas: MIN(…), MAX(…), AVG(…).',ref:"SELECT MIN(PublicationYear), MAX(PublicationYear), AVG(PublicationYear) FROM Books;"},
+      {name:'T3',title:'GROUP BY',prompt:'For each <strong>AuthorID</strong>, how many books? Two columns: AuthorID and the count.',hint:'SELECT AuthorID, COUNT(*) FROM Books GROUP BY AuthorID;',ref:"SELECT AuthorID, COUNT(*) FROM Books GROUP BY AuthorID;"},
+      {name:'T4',title:'GROUP BY + JOIN',prompt:'Same as T3 but with the author\'s <strong>LastName</strong> instead of the ID, <strong>most books first</strong>, ties alphabetical. (Ordered check.)',hint:'JOIN Authors, GROUP BY a.LastName, ORDER BY the count DESC then a.LastName.',ref:"SELECT a.LastName, COUNT(*) AS Books FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID GROUP BY a.LastName ORDER BY Books DESC, a.LastName;",ordered:true},
+      {name:'T5',title:'HAVING',prompt:'The <strong>LastName</strong> of every author who wrote <strong>more than one</strong> book. One column.',hint:'Group by LastName, then HAVING COUNT(*) > 1. WHERE cannot do this.',ref:"SELECT a.LastName FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID GROUP BY a.LastName HAVING COUNT(*) > 1;"},
+      {name:'T6',title:'Per nationality',prompt:'For each <strong>Nationality</strong>: the earliest and latest publication year of its authors\' books. Three columns.',hint:'Books JOIN Authors, GROUP BY a.Nationality, MIN and MAX of PublicationYear.',ref:"SELECT a.Nationality, MIN(b.PublicationYear), MAX(b.PublicationYear) FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID GROUP BY a.Nationality;"},
+      {name:'T7',title:'The NULL rule',prompt:'In one query: <code>COUNT(*)</code> and <code>COUNT(ReturnDate)</code> from Loans. Predict both numbers before you run it.',hint:'They differ because COUNT(column) skips NULLs.',ref:"SELECT COUNT(*), COUNT(ReturnDate) FROM Loans;"}
+    ]},
+    views:{answers:true,starter:'-- Create the view, Run it, then Check.\n',tasks:[
+      {name:'T1',title:'CREATE VIEW',prompt:'Create a view called <strong>BooksOut</strong> with three columns: the book\'s <strong>Title</strong>, the member\'s <strong>LastName</strong>, and the loan\'s <strong>DueDate</strong>, for every loan <strong>not yet returned</strong>.',hint:'CREATE VIEW BooksOut AS SELECT … FROM Loans l JOIN Books b ON … JOIN Members m ON … WHERE l.ReturnDate IS NULL;',dml:true,ref:"CREATE VIEW BooksOut AS SELECT b.Title, m.LastName, l.DueDate FROM Loans l JOIN Books b ON l.BookID = b.BookID JOIN Members m ON l.MemberID = m.MemberID WHERE l.ReturnDate IS NULL;",verify:"SELECT * FROM BooksOut;"},
+      {name:'T2',title:'Query the view',prompt:'Using <strong>BooksOut</strong> (from T1), list the <strong>overdue</strong> loans: due before 2026-09-03. Notice how short the query is.',hint:"SELECT * FROM BooksOut WHERE DueDate &lt; '2026-09-03';",setup:"CREATE VIEW IF NOT EXISTS BooksOut AS SELECT b.Title, m.LastName, l.DueDate FROM Loans l JOIN Books b ON l.BookID = b.BookID JOIN Members m ON l.MemberID = m.MemberID WHERE l.ReturnDate IS NULL;",ref:"SELECT * FROM BooksOut WHERE DueDate < '2026-09-03';"},
+      {name:'T3',title:'Aggregate view',prompt:'Create a view <strong>AuthorBookCounts</strong>: each author\'s <strong>LastName</strong> and the <strong>number of books</strong> they wrote.',hint:'CREATE VIEW AuthorBookCounts AS SELECT a.LastName, COUNT(*) AS Books FROM Books b JOIN Authors a ON … GROUP BY a.LastName;',dml:true,ref:"CREATE VIEW AuthorBookCounts AS SELECT a.LastName, COUNT(*) AS Books FROM Books b JOIN Authors a ON b.AuthorID = a.AuthorID GROUP BY a.LastName;",verify:"SELECT * FROM AuthorBookCounts;"},
+      {name:'T4',title:'Security view',prompt:'Reception staff may see <strong>MemberID, FirstName, LastName</strong> but never Address or Phone. Create the view <strong>MembersPublic</strong> that gives them exactly that.',hint:'A single-table view: CREATE VIEW MembersPublic AS SELECT MemberID, FirstName, LastName FROM Members;',dml:true,ref:"CREATE VIEW MembersPublic AS SELECT MemberID, FirstName, LastName FROM Members;",verify:"SELECT * FROM MembersPublic;"},
+      {name:'T5',title:'The dare',prompt:'Run <code>UPDATE BooksOut SET DueDate = \'2026-12-31\';</code> and read the error. Then extend loan <strong>3</strong> the right way: set its DueDate to <strong>2026-09-30</strong> in the base table.',hint:'Views built on joins are read-only. The real row lives in Loans: UPDATE Loans SET DueDate = … WHERE LoanID = 3;',dml:true,ref:"UPDATE Loans SET DueDate = '2026-09-30' WHERE LoanID = 3;",verify:"SELECT LoanID, DueDate FROM Loans WHERE LoanID IN (2,3,4) ORDER BY LoanID;"}
+    ]},
+    tcl:{answers:false,starter:'BEGIN TRANSACTION;\n\n',tasks:[
+      {name:'T1',title:'ROLLBACK',prompt:'Inside a transaction, <strong>delete every loan</strong>, then <strong>ROLLBACK</strong>. Run <code>SELECT COUNT(*) FROM Loans;</code> before and after the rollback: 0, then 10.',hint:'BEGIN; DELETE FROM Loans; SELECT COUNT(*) FROM Loans; then, as a second run: ROLLBACK; SELECT COUNT(*) FROM Loans;',dml:true,ref:"BEGIN; DELETE FROM Loans; ROLLBACK;",verify:"SELECT LoanID FROM Loans ORDER BY LoanID;"},
+      {name:'T2',title:'COMMIT',prompt:'Transfer <strong>5.00 from Amara to Chen</strong> as one transaction, and commit it. Afterwards: Amara 15.00, Chen 10.00.',hint:'BEGIN TRANSACTION; UPDATE Accounts SET Balance = Balance - 5 WHERE Owner = \'Amara\'; UPDATE Accounts SET Balance = Balance + 5 WHERE Owner = \'Chen\'; COMMIT;',dml:true,ref:"BEGIN TRANSACTION; UPDATE Accounts SET Balance = Balance - 5 WHERE Owner = 'Amara'; UPDATE Accounts SET Balance = Balance + 5 WHERE Owner = 'Chen'; COMMIT;",verify:"SELECT Owner, Balance FROM Accounts ORDER BY AccountID;"},
+      {name:'T3',title:'Two endings',prompt:'Start a transaction, insert loan <strong>12</strong> (BookID 1, MemberID 6, LoanDate 2026-09-03, DueDate 2026-09-17), then <strong>ROLLBACK</strong>. Start another, insert loan <strong>13</strong> (BookID 2, same member and dates), then <strong>COMMIT</strong>. Only 13 should exist.',hint:'Name the columns in the INSERT so ReturnDate stays NULL. BEGIN … ROLLBACK; BEGIN … COMMIT;',dml:true,ref:"BEGIN; INSERT INTO Loans (LoanID, BookID, MemberID, LoanDate, DueDate) VALUES (12, 1, 6, '2026-09-03', '2026-09-17'); ROLLBACK; BEGIN; INSERT INTO Loans (LoanID, BookID, MemberID, LoanDate, DueDate) VALUES (13, 2, 6, '2026-09-03', '2026-09-17'); COMMIT;",verify:"SELECT LoanID FROM Loans WHERE LoanID IN (12,13);"},
+      {name:'T4',title:'Consistency',prompt:'Start a transaction and try to take <strong>100.00</strong> from Amara. Read the error, then <strong>ROLLBACK</strong>. Check confirms the total money across both accounts is still 25.00.',hint:'The CHECK (Balance >= 0) rule refuses the UPDATE. The transaction is still open until you ROLLBACK.',dml:true,ref:"BEGIN; ROLLBACK;",verify:"SELECT SUM(Balance) FROM Accounts;"}
+    ]}
+  };
+
+  document.querySelectorAll('.sandbox[data-sb]').forEach(box=>{
+    const cfg=SANDBOXES[box.dataset.sb];if(!cfg)return;
+    let ti=0;const solved=new Set();
+    box.innerHTML=`
+      <div class="sb-tasks">
+        <div class="sb-tasklist"></div>
+        <div class="sb-prompt"><p class="kicker"></p><p class="sb-text"></p><p class="sb-hint"></p></div>
+        <div class="sb-tools"><button data-act="hint">Hint</button>${cfg.answers?'<button data-act="answer">Show answer</button>':''}<button data-act="schema">Tables</button><button data-act="reset">Reset database</button></div>
+        <div class="sb-schema">${SCHEMA_TEXT}</div>
+        <p class="scorechip">Solved: <span class="sb-solved">0</span> / ${cfg.tasks.length}</p>
+      </div>
+      <div class="sb-editor">
+        <textarea spellcheck="false" aria-label="SQL query"></textarea>
+        <div class="sb-run"><button class="run">▶ Run</button><button class="check">✓ Check</button><span class="stat">⌘/Ctrl + Enter runs</span></div>
+        <div class="sb-out"><p class="msg">Results appear here.</p></div>
+      </div>`;
+    const list=box.querySelector('.sb-tasklist'),kick=box.querySelector('.kicker'),text=box.querySelector('.sb-text'),hint=box.querySelector('.sb-hint');
+    const ta=box.querySelector('textarea'),out=box.querySelector('.sb-out'),stat=box.querySelector('.stat'),solvedEl=box.querySelector('.sb-solved');
+    ta.value=cfg.starter;
+    cfg.tasks.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.name+' · '+t.title;b.addEventListener('click',()=>pick(i));list.appendChild(b);});
+    function pick(i){ti=i;const t=cfg.tasks[i];
+      [...list.children].forEach((b,j)=>b.classList.toggle('cur',j===i));
+      kick.textContent='Task '+t.name+(t.ordered?' · ordered':'')+(t.dml?' · changes data':'');
+      text.innerHTML=t.prompt;hint.innerHTML='💡 '+t.hint;hint.classList.remove('on');
+      out.innerHTML='<p class="msg">Results appear here.</p>';
+    }
+    pick(0);
+    function show(msg,cls){out.innerHTML='<p class="msg '+(cls||'')+'">'+msg+'</p>';}
+    function run(){
+      if(!engineReady()){show('SQL engine not ready (see chip top right). If it says "failed", reload with internet access.','warn');return null;}
+      const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return null;}
+      try{
+        const r=runSql(db,sql);
+        if(r.any){show(r.rows.length+' row'+(r.rows.length===1?'':'s'));renderTable(out,r.cols,r.rows);}
+        else show('OK — '+r.changes+' row'+(r.changes===1?'':'s')+' changed. Run a SELECT to look, or Check.','ok');
+        return r;
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');return null;}
+    }
+    function check(){
+      if(!engineReady()){show('SQL engine not ready.','warn');return;}
+      const t=cfg.tasks[ti];const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return;}
+      try{
+        let actual,expected,ordered=!!t.ordered;
+        if(t.dml){
+          const ref=freshDb();ref.exec(t.ref);
+          expected=runSql(ref,t.verify);ref.close();
+          try{actual=runSql(db,t.verify);}catch(e){actual=null;}
+          if(!actual||!sameRows(actual.rows,expected.rows,false)){
+            try{db.exec(sql);}catch(e){show('Error: '+esc(friendly(e.message)),'err');return;}
+            actual=runSql(db,t.verify);
+          }
+        }else{
+          try{actual=runSql(db,sql);}catch(e){if(/constraint/i.test(e.message))actual=runSql(db,sql,true);else throw e;}
+          const ref=freshDb();if(t.setup)ref.exec(t.setup);expected=runSql(ref,t.ref);ref.close();
+          if(!actual.any){show('Your statement returned no result set. This task wants a SELECT.','warn');return;}
+        }
+        const ok=sameRows(actual.rows,expected.rows,ordered);
+        if(ok){
+          solved.add(ti);list.children[ti].classList.add('done');solvedEl.textContent=solved.size;
+          show('✅ Correct — '+expected.rows.length+' row'+(expected.rows.length===1?'':'s')+(t.dml?' as expected after your change.':'.'),'ok');
+          renderTable(out,actual.cols,actual.rows);
+        }else{
+          let why='';
+          if(!ordered&&actual.rows.length!==expected.rows.length)why=' Expected '+expected.rows.length+' rows, got '+actual.rows.length+'.'+(t.setup?' Did you run the INSERT first?':'');
+          else if(ordered&&sameRows(actual.rows,expected.rows,false))why=' The rows are right but the order isn\'t. Check ORDER BY / DESC.';
+          else if(actual.cols.length!==expected.cols.length)why=' Expected '+expected.cols.length+' column'+(expected.cols.length===1?'':'s')+', got '+actual.cols.length+'.';
+          show('❌ Not yet.'+why+(t.dml?' (If you ran a statement twice or hit every row, Reset database and try again.)':'')+' Hint is on the left.','err');
+          renderTable(out,actual.cols,actual.rows);
+        }
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');}
+    }
+    box.querySelector('.run').addEventListener('click',run);
+    box.querySelector('.check').addEventListener('click',check);
+    ta.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();run();}
+      if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2;}});
+    box.querySelectorAll('.sb-tools button').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.act,t=cfg.tasks[ti];
+      if(a==='hint')hint.classList.toggle('on');
+      else if(a==='answer'){ta.value=(t.setup?t.setup+'\n':'')+t.ref;ta.focus();}
+      else if(a==='schema')box.querySelector('.sb-schema').classList.toggle('on');
+      else if(a==='reset'){resetDb();stat.textContent='database reset';setTimeout(()=>stat.textContent='⌘/Ctrl + Enter runs',1500);}
+    }));
+  });
+
+  go(0);
+})();
+</script>
+
+
+</body></html>

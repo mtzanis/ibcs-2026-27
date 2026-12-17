@@ -1,0 +1,856 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nothing But the Key · Student Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.14.2/sql-asm.min.js"></script>
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --kw:#1E3F76; --str:#2F7D52; --num:#B97A14; --cmt:#7A8797;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:1.2rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;pointer-events:auto;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  .enginechip{position:fixed;top:2.6rem;right:1.4rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);z-index:40}
+  .enginechip.ok{color:var(--good)} .enginechip.err{color:var(--bad)}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .card.good{border-color:var(--good);background:var(--good-wash)}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+
+  .reveal{position:relative;cursor:pointer}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+
+  pre.sql{font-family:var(--mono);font-size:.86em;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.8rem 1rem;margin:.4rem 0 .9rem;overflow-x:auto;white-space:pre}
+  pre.sql .kw{color:var(--kw);font-weight:600}
+  pre.sql .str{color:var(--str)}
+  pre.sql .num{color:var(--num)}
+  pre.sql .cmt{color:var(--cmt);font-style:italic}
+  .line-reveal{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;align-items:start;margin:.4rem 0 1rem}
+  .line-reveal .l{font-family:var(--mono);font-size:.86em;background:var(--card);border:1.5px solid var(--line);border-radius:5px;padding:.35rem .7rem;white-space:pre;cursor:pointer}
+  .line-reveal .l:hover{border-color:var(--blue)}
+  .line-reveal .l.on{border-color:var(--amber);background:var(--amber-wash)}
+  .line-reveal .m{font-size:.9em;color:var(--muted);visibility:hidden;padding-top:.4rem}
+  .line-reveal .m.on{visibility:visible;color:var(--ink)}
+
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.82em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt caption{caption-side:top;text-align:left;font-family:var(--body);font-weight:700;padding:.3rem 0;color:var(--blue-deep)}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .7rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt th.pk{background:var(--amber-wash);color:var(--amber)}
+  table.dt th.fk{background:var(--good-wash);color:var(--good)}
+  td.flag{background:var(--bad-wash)}
+  td.null{color:var(--muted);font-style:italic}
+  .legend{display:flex;gap:1rem;font-size:.8em;font-family:var(--mono);margin:.2rem 0 .8rem}
+  .legend span{padding:.15rem .5rem;border-radius:3px}
+  .lg-pk{background:var(--amber-wash);color:var(--amber)}
+  .lg-fk{background:var(--good-wash);color:var(--good)}
+  .spot td{cursor:pointer}
+  .spot td.found{background:var(--bad-wash);color:var(--bad);font-weight:600;text-decoration:line-through}
+  .spot td.clean{background:var(--good-wash)}
+
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink);text-align:left}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.92em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+  .quiz2{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  .quiz2 .q-item{padding:.7rem .85rem;margin-bottom:.6rem}
+  .quiz2 .q-text{font-size:.95em;margin-bottom:.45rem}
+  .quiz2 .q-opts button{padding:.25rem .6rem;font-size:.9em}
+
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(3rem,7vw,5.5rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.42rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+
+  .pill{display:inline-block;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:.15rem}
+  .pill.sl{border-color:var(--blue);color:var(--blue-deep);background:var(--blue-wash)}
+  .pill.hl{border-color:var(--amber);color:var(--amber);background:var(--amber-wash)}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+
+  .ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:.4rem 0 1rem}
+  .ladder .card{border-top:6px solid var(--line)}
+  .ladder .card.o1{border-top-color:var(--good)}
+  .ladder .card.o2{border-top-color:var(--blue)}
+  .ladder .card.o3{border-top-color:var(--amber)}
+  .verbs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+  .verbs span{font-family:var(--mono);font-size:.78rem;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:.15rem .5rem}
+  .marks{font-family:var(--mono);font-size:.78em;color:var(--amber);white-space:nowrap}
+
+  .check{list-style:none;padding:0;columns:2;column-gap:2rem;max-width:70rem;margin:.4rem 0 1rem}
+  .check li{break-inside:avoid;padding:.22rem 0 .22rem 1.6rem;position:relative;font-size:.93em}
+  .check li::before{content:"☐";position:absolute;left:.2rem;color:var(--blue)}
+  .check li.hl::after{content:"HL";font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:.05rem .4rem;margin-left:.4rem;vertical-align:middle}
+
+  .erd-svg{max-width:100%;height:auto}
+  .flowline{stroke:var(--blue);stroke-width:2;fill:none}
+  .ent{fill:var(--card);stroke:var(--blue-deep);stroke-width:2}
+  .ent-title{font:700 15px var(--display);fill:var(--blue-deep)}
+  .ent-attr{font:12px var(--mono);fill:var(--ink)}
+
+  .sandbox{display:grid;grid-template-columns:minmax(15rem,1fr) 2.4fr;gap:1rem;margin:.4rem 0 1rem;align-items:start}
+  .slide.sb-slide{padding-top:3.4rem}
+  .slide.sb-slide h2{margin-bottom:.4rem}
+  .slide.sb-slide>p{margin-bottom:.3rem;font-size:.95em}
+  .sb-tasks{display:flex;flex-direction:column;gap:.5rem}
+  .sb-tasklist{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tasklist button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .65rem;font-family:var(--mono);font-size:.78rem;color:var(--ink)}
+  .sb-tasklist button.cur{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-deep)}
+  .sb-tasklist button.done{border-color:var(--good);background:var(--good-wash);color:var(--good)}
+  .sb-tasklist button.hlt{border-style:dashed}
+  .sb-prompt{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+  .sb-prompt .kicker{margin-bottom:.3rem}
+  .sb-prompt p{margin-bottom:.4rem;font-size:.95em}
+  .sb-hint{display:none;font-size:.88em;color:var(--muted);border-left:3px solid var(--amber);padding-left:.7rem;margin-top:.5rem}
+  .sb-hint.on{display:block}
+  .sb-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sb-tools button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.82em;color:var(--ink)}
+  .sb-tools button:hover{border-color:var(--blue)}
+  .sb-editor textarea{width:100%;min-height:13rem;font-family:var(--mono);font-size:.9em;line-height:1.5;padding:.7rem .9rem;border:1.5px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;tab-size:2}
+  .sb-editor textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash)}
+  .sb-run{display:flex;gap:.5rem;align-items:center;margin:.5rem 0;flex-wrap:wrap}
+  .sb-run button{border:none;border-radius:6px;padding:.45rem 1rem;font-weight:700}
+  .sb-run .run{background:var(--blue);color:#fff}
+  .sb-run .check{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+  .sb-run .stat{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+  .sb-out{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.6rem .8rem;min-height:5rem;max-height:38vh;overflow:auto}
+  .sb-out .msg{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:.4rem}
+  .sb-out .msg.err{color:var(--bad);white-space:pre-wrap}
+  .sb-out .msg.ok{color:var(--good)}
+  .sb-out .msg.warn{color:var(--amber)}
+  .sb-out table.dt{font-size:.78em}
+  .sb-schema{display:none;font-family:var(--mono);font-size:.74rem;line-height:1.6;background:var(--blue-wash);border-radius:6px;padding:.6rem .8rem;color:var(--blue-deep);white-space:pre-wrap}
+  .sb-schema.on{display:block}
+  .sb-schema b{color:var(--amber)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4,.quiz2,.ladder{grid-template-columns:1fr}
+    .sandbox{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+    .line-reveal{grid-template-columns:1fr}
+    .check{columns:1}
+  }
+</style>
+
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A3 wrap-up</span>
+  <span class="timechip" id="timechip">85 min</span>
+</div>
+<span class="enginechip" id="enginechip">SQL engine · loading…</span>
+<div class="counter" id="counter">1 / 18</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- ============ 0 TITLE ============ -->
+<section class="slide" data-section="Welcome" data-time="85 min · 12:25–13:50">
+  <p class="kicker">IB DP Computer Science · Theme A3 Databases · SL + HL · Fri 11 Sep</p>
+  <h1>Nothing but the key<br><span class="accent">Theme A3 wrap-up and exam preparation</span></h1>
+  <p class="lead">Three weeks ago you found six problems in a spreadsheet. Today you take a new scenario all the way from a messy sheet to working SQL, in the time an exam would give you. Tuesday's Major Assessment asks for exactly that.</p>
+  <table class="agenda">
+    <tr><td class="t">0–4</td><td>Hand-in: three things land on the desk</td><td class="s">admin</td></tr>
+    <tr><td class="t">4–20</td><td>Retrieval rounds: A3.1–A3.2, A3.3, then the HL corner (SL: Query Sprint on the handout)</td><td class="s">all · HL</td></tr>
+    <tr><td class="t">20–32</td><td>Command terms: the ladder, a six-verb drill, grade three answers</td><td class="s">exam skill</td></tr>
+    <tr><td class="t">32–68</td><td>Integrated mini-case: the vet clinic, spreadsheet → ERD → 3NF → CREATE TABLE → queries</td><td class="s">A3.2 + A3.3</td></tr>
+    <tr><td class="t">68–76</td><td>Paper 1 technique and the review checklist Q&amp;A</td><td class="s">exam skill</td></tr>
+    <tr><td class="t">76–85</td><td>Exit ticket on paper, then homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen · in a query box, ⌘/Ctrl + Enter runs the query</p>
+</section>
+
+<!-- ============ 1 HAND-IN ============ -->
+<section class="slide" data-section="Hand-in" data-time="4 min · 0–4">
+  <h2>Three things land on the desk before we start</h2>
+  <div class="grid cols3">
+    <div class="card"><p class="kicker">Everyone</p><h3>E-commerce database, built and queried</h3><p>Your <code>CREATE TABLE</code> statements, two <code>INSERT</code>s and the five queries (LIKE, BETWEEN, ORDER BY DESC, INNER JOIN, LEFT JOIN). Printed, or shared to Classroom before 12:25.</p></div>
+    <div class="card amber"><p class="kicker">HL</p><h3>InThinking A 3.4.1 and A 3.4.2 worksheets</h3><p>Types of database, and data warehouses. Completed, on paper or in Classroom.</p></div>
+    <div class="card amber"><p class="kicker">HL · Minor Project</p><h3>Tube Line Route Planner</h3><p>Java source with the menu working, the four written answers, and your testing evidence (the plan plus results). Zip to Classroom.</p></div>
+  </div>
+  <p class="lead">While that happens: open the handout to page 1 and put your name on both pages. Laptops closed until the sandbox.</p>
+</section>
+
+<!-- ============ 2 RETRIEVAL ROUND 1 ============ -->
+<section class="slide" data-section="Retrieval · A3.1–A3.2" data-time="5 min · 4–9">
+  <h2>🎯 Round 1: relational databases and design (A3.1, A3.2)</h2>
+  <p class="muted">Everyone. Commit on fingers (1–4) before anyone clicks. 30 seconds a question.</p>
+  <div class="quiz2" id="r1">
+    <div class="q-item"><p class="q-text">1. Which is a <em>benefit</em> of a relational database over one big flat file?</p><div class="q-opts"><button data-ok="1">Each fact is stored once and linked by keys, so redundancy falls</button><button>No schema needs to be designed</button><button>It handles unstructured data better</button><button>Nobody needs permissions</button></div><p class="q-why">Related tables joined by keys are the point: less redundancy, so fewer anomalies and better integrity. The other three are false or describe NoSQL.</p></div>
+    <div class="q-item"><p class="q-text">2. Which is a <em>limitation</em> of a relational database?</p><div class="q-opts"><button>It cannot enforce data integrity</button><button data-ok="1">A rigid, predefined schema makes varied or unstructured data awkward to store</button><button>Only one user can query it at a time</button><button>It cannot use primary keys</button></div><p class="q-why">Fixed schema, complex joins at very large scale, and set-up cost are the standard limitations. Integrity and concurrency are strengths.</p></div>
+    <div class="q-item"><p class="q-text">3. "<code>OrderID</code> is an INTEGER and the primary key of Orders." Which schema level?</p><div class="q-opts"><button>Conceptual</button><button data-ok="1">Logical</button><button>Physical</button></div><p class="q-why">Tables, columns, datatypes, keys and constraints live in the logical schema. Entities and relationships are conceptual; files and indexes are physical.</p></div>
+    <div class="q-item"><p class="q-text">4. Data independence means…</p><div class="q-opts"><button data-ok="1">One level can change without forcing changes at the level above it</button><button>Every table is independent of every other table</button><button>Data can be stored without a DBMS</button></div><p class="q-why">Swap the storage (physical) and the tables (logical) don't change; add a column (logical) and the conceptual meaning survives.</p></div>
+    <div class="q-item"><p class="q-text">5. In crow's foot notation, a circle followed by a crow's foot at the end of a line means…</p><div class="q-opts"><button>Exactly one</button><button>One or many</button><button data-ok="1">Zero or many</button></div><p class="q-why">Inner symbol = minimum (circle = zero), outer symbol = maximum (foot = many). A bar then a foot is one or many.</p></div>
+    <div class="q-item"><p class="q-text">6. Best datatype for a price that must be exact?</p><div class="q-opts"><button>FLOAT</button><button>INTEGER</button><button data-ok="1">DECIMAL</button><button>VARCHAR</button></div><p class="q-why">FLOAT cannot store 0.1 exactly and the rounding errors compound. DECIMAL is exact.</p></div>
+    <div class="q-item"><p class="q-text">7. PK is (StudentID, CourseID) and the table also stores CourseName. Which normal form is violated?</p><div class="q-opts"><button>1NF</button><button data-ok="1">2NF</button><button>3NF</button><button>None</button></div><p class="q-why">CourseName depends on CourseID alone, part of the composite key: a partial dependency. Only composite keys can break 2NF.</p></div>
+    <div class="q-item"><p class="q-text">8. Denormalization is most justified when…</p><div class="q-opts"><button>The designer wants to avoid drawing an ERD</button><button data-ok="1">Reads dominate and the joins are the bottleneck, so controlled redundancy buys speed</button><button>The data changes many times a second</button></div><p class="q-why">Read-heavy workloads (reporting, warehouses, busy product pages). Frequent writes make redundancy expensive, the opposite case.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="r1">0</span> / 8</p>
+</section>
+
+<!-- ============ 3 RETRIEVAL ROUND 2 ============ -->
+<section class="slide" data-section="Retrieval · A3.3" data-time="5 min · 9–14">
+  <h2>🎯 Round 2: database programming (A3.3.1–A3.3.3)</h2>
+  <p class="muted">Everyone. Same rules.</p>
+  <div class="quiz2" id="r2">
+    <div class="q-item"><p class="q-text">1. <code>CREATE TABLE</code> is…</p><div class="q-opts"><button data-ok="1">DDL: it defines structure</button><button>DML: it changes rows</button><button>TCL: it manages transactions</button></div><p class="q-why">DDL = CREATE, ALTER, DROP. DML = SELECT, INSERT, UPDATE, DELETE. TCL = BEGIN, COMMIT, ROLLBACK (HL).</p></div>
+    <div class="q-item"><p class="q-text">2. Which clause keeps only the rows that meet a condition?</p><div class="q-opts"><button>SELECT</button><button data-ok="1">WHERE</button><button>ORDER BY</button><button>FROM</button></div><p class="q-why">SELECT picks columns, FROM names tables, WHERE filters rows, ORDER BY sorts what survives.</p></div>
+    <div class="q-item"><p class="q-text">3. <code>WHERE Title LIKE 'A%'</code> matches…</p><div class="q-opts"><button>Titles containing the letter A anywhere</button><button data-ok="1">Titles that start with A</button><button>Titles that are exactly "A%"</button></div><p class="q-why">% is "any characters, including none". '%A%' would be "contains A"; '_' is exactly one character.</p></div>
+    <div class="q-item"><p class="q-text">4. <code>WHERE Price BETWEEN 10 AND 20</code> includes rows where Price is exactly 20?</p><div class="q-opts"><button data-ok="1">Yes, BETWEEN is inclusive at both ends</button><button>No, 20 is excluded</button><button>Only if ORDER BY is used</button></div><p class="q-why">Inclusive both ends. Same for dates: BETWEEN '2026-08-10' AND '2026-08-31' includes both days.</p></div>
+    <div class="q-item"><p class="q-text">5. The difference between INNER JOIN and LEFT JOIN is…</p><div class="q-opts"><button data-ok="1">INNER keeps only rows with a match in both tables; LEFT keeps every row of the left table, with NULLs where there is no match</button><button>LEFT JOIN is faster</button><button>INNER JOIN needs no ON clause</button></div><p class="q-why">"Customers who have never ordered" is the classic LEFT JOIN … WHERE right-side-key IS NULL question.</p></div>
+    <div class="q-item"><p class="q-text">6. <code>UPDATE Members SET Phone = '000';</code> with no WHERE…</p><div class="q-opts"><button>Changes no rows, the DBMS refuses it</button><button data-ok="1">Changes every row in the table</button><button>Changes only the first row</button></div><p class="q-why">No WHERE means every row. The same is true of DELETE FROM Members; with no WHERE.</p></div>
+    <div class="q-item"><p class="q-text">7. <code>FOREIGN KEY (AuthorID) REFERENCES Authors(AuthorID)</code> enforces…</p><div class="q-opts"><button>That AuthorID is unique in Books</button><button data-ok="1">Referential integrity: every Books.AuthorID must exist in Authors</button><button>That Books is in 3NF</button></div><p class="q-why">The DBMS refuses an INSERT with an AuthorID that isn't in Authors, and refuses deleting an author who still has books.</p></div>
+    <div class="q-item"><p class="q-text">8. Adding an index on a column…</p><div class="q-opts"><button data-ok="1">Speeds up searches on that column but slows every INSERT and UPDATE of it</button><button>Speeds up everything</button><button>Only affects the physical size of the file</button></div><p class="q-why">The index is an extra sorted structure. Reads use it; every write must also maintain it. Today's command-term drill is about exactly this trade-off.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="r2">0</span> / 8</p>
+</section>
+
+<!-- ============ 4 RETRIEVAL ROUND 3 (HL) ============ -->
+<section class="slide" data-section="Retrieval · HL corner" data-time="6 min · 14–20">
+  <h2>🎯 Round 3, HL corner: A3.3.4–A3.4.2 <span class="pill sl">SL: Query Sprint, handout page 1</span></h2>
+  <p class="muted">HL only answer. Q1–Q4 are on Tuesday's paper; Q5–Q8 check the A3.4 reading due today, which is taught next Wednesday. SL: four queries on paper from the library schema, answers in two slides.</p>
+  <div class="quiz2" id="r3">
+    <div class="q-item"><p class="q-text">1. Which condition must go in HAVING rather than WHERE?</p><div class="q-opts"><button><code>PublicationYear > 1960</code></button><button data-ok="1"><code>COUNT(*) > 1</code></button><button><code>Nationality = 'Greek'</code></button></div><p class="q-why">Anything with an aggregate: counts only exist after GROUP BY. WHERE runs before the groups are made.</p></div>
+    <div class="q-item"><p class="q-text">2. Loans has 10 rows; 4 have a ReturnDate. <code>COUNT(ReturnDate)</code> gives…</p><div class="q-opts"><button>10</button><button data-ok="1">4</button><button>6</button></div><p class="q-why">COUNT(column) skips NULLs; COUNT(*) counts rows. Every aggregate except COUNT(*) ignores NULL.</p></div>
+    <div class="q-item"><p class="q-text">3. A materialized view…</p><div class="q-opts"><button>Stores only the query and re-runs it on every read</button><button data-ok="1">Stores the result rows, so reads are fast but the data is stale until refreshed</button><button>Can always be updated through</button></div><p class="q-why">Photo vs live stream. Virtual = live stream (always current, recomputed). Materialized = photo (fast, stale, needs REFRESH).</p></div>
+    <div class="q-item"><p class="q-text">4. A transfer crashes after the debit. On restart the balance is what it was before. Which ACID property?</p><div class="q-opts"><button data-ok="1">Atomicity</button><button>Consistency</button><button>Isolation</button><button>Durability</button></div><p class="q-why">All or nothing: the half-done transaction was rolled back. Durability is the opposite case (a committed change survives the crash).</p></div>
+    <div class="q-item"><p class="q-text">5. A document (NoSQL) database is the better fit when…</p><div class="q-opts"><button>Every record has exactly the same fields and strict integrity rules matter most</button><button data-ok="1">Records vary in structure and the system must scale out across many servers</button><button>The data is mostly geographic coordinates</button></div><p class="q-why">Flexible schema, horizontal scaling, availability over strict consistency (BASE rather than ACID). Uniform records with strict rules is the relational sweet spot; coordinates is spatial.</p></div>
+    <div class="q-item"><p class="q-text">6. The main trade-off of an in-memory database is…</p><div class="q-opts"><button data-ok="1">Very fast access, but RAM is volatile and costs more per GB, so durability needs extra measures</button><button>Slower access but cheaper storage</button><button>It cannot be queried with SQL</button></div><p class="q-why">Data lives in RAM: microsecond reads for caching, gaming, real-time analytics; but a power cut loses it unless it is persisted to disk or replicated.</p></div>
+    <div class="q-item"><p class="q-text">7. Which is NOT a characteristic of a data warehouse?</p><div class="q-opts"><button>Subject-oriented</button><button>Time-variant, keeping history</button><button data-ok="1">Optimized for many small, frequent transactions</button><button>Non-volatile</button></div><p class="q-why">Subject-oriented, integrated, time-variant, non-volatile, append-only, optimized for query performance. Small frequent transactions describe an operational database, the warehouse's source.</p></div>
+    <div class="q-item"><p class="q-text">8. Cloud databases (DBaaS) are attractive mainly because of…</p><div class="q-opts"><button data-ok="1">Elastic scaling, pay-for-what-you-use and no hardware to maintain, at the cost of latency, vendor lock-in and data-location concerns</button><button>They never need backups</button><button>They cannot be accessed over the internet</button></div><p class="q-why">Benefits and concerns come as a pair in an exam answer; give both.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="r3">0</span> / 8</p>
+</section>
+
+<!-- ============ 5 QUERY SPRINT ANSWERS ============ -->
+<section class="slide" data-section="Retrieval · Query Sprint" data-time="2 min · 20–22">
+  <h2>Query Sprint: compare, don't copy <span class="pill sl">SL</span><span class="pill hl">HL: read too</span></h2>
+  <p class="muted">Library schema: Authors(AuthorID, FirstName, LastName, Nationality) · Books(BookID, Title, ISBN, PublicationYear, AuthorID) · Members(MemberID, FirstName, LastName, Address, Phone) · Loans(LoanID, BookID, MemberID, LoanDate, DueDate, ReturnDate)</p>
+  <div class="grid cols2 compact">
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Q1 · Titles published after 2000, newest first</p><pre class="sql">SELECT Title FROM Books
+WHERE PublicationYear > 2000
+ORDER BY PublicationYear DESC;</pre></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Q2 · Members whose last name starts with K</p><pre class="sql">SELECT FirstName, LastName FROM Members
+WHERE LastName LIKE 'K%';</pre></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Q3 · Title and member for every loan not yet returned</p><pre class="sql">SELECT b.Title, m.LastName
+FROM Loans l
+JOIN Books b ON l.BookID = b.BookID
+JOIN Members m ON l.MemberID = m.MemberID
+WHERE l.ReturnDate IS NULL;</pre></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Q4 · Add author 7, Isabel Allende, Chilean</p><pre class="sql">INSERT INTO Authors (AuthorID, FirstName, LastName, Nationality)
+VALUES (7, 'Isabel', 'Allende', 'Chilean');</pre></div></div>
+  </div>
+</section>
+
+<!-- ============ 6 COMMAND TERM LADDER ============ -->
+<section class="slide" data-section="Command terms" data-time="3 min · 22–25">
+  <p class="kicker">Exam skill · the verb tells you how much to write</p>
+  <h2>Command terms: three rungs, and the marks follow the rung</h2>
+  <div class="ladder">
+    <div class="card o1"><p class="kicker">Objective 1 · know it</p><div class="verbs"><span>state</span><span>define</span><span>list</span><span>identify</span><span>outline</span><span>label</span><span>draw</span></div><p><strong>One fact per mark.</strong> "State" wants the term or the value, nothing else. "Outline" wants a brief account: the main points, no reasons. Usually 1–2 marks.</p></div>
+    <div class="card o2"><p class="kicker">Objective 2 · use it</p><div class="verbs"><span>describe</span><span>explain</span><span>distinguish</span><span>compare</span><span>construct</span><span>suggest</span><span>apply</span></div><p><strong>Point plus reason, tied to the scenario.</strong> "Describe" = detailed account of what. "Explain" = <em>what</em> + <em>because</em> + <em>so</em>. "Distinguish" = the difference, both sides named. "Construct" = write the actual SQL or draw the actual diagram. Usually 2–4 marks.</p></div>
+    <div class="card o3"><p class="kicker">Objective 3 · judge it</p><div class="verbs"><span>evaluate</span><span>discuss</span><span>justify</span><span>to what extent</span><span>recommend</span></div><p><strong>Both sides, then a decision.</strong> "Evaluate" = strengths and limitations weighed for <em>this</em> scenario, ending in a judgment. A one-sided answer caps at half marks. Usually 3–6 marks.</p></div>
+  </div>
+  <p class="lead">Habit for Tuesday: circle the verb, write the mark count in the margin, make that many distinct points.</p>
+</section>
+
+<!-- ============ 7 COMMAND TERM DRILL ============ -->
+<section class="slide" data-section="Command terms" data-time="6 min · 25–31">
+  <h2>🎯 Six verbs, one topic: indexes</h2>
+  <p class="muted">Mini-whiteboards. Write the answer to each, then reveal the model and count your marks. Notice how the same fact earns more as the verb climbs.</p>
+  <div class="grid cols3 compact">
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">State one purpose of an index <span class="marks">[1]</span></p><p>To speed up searching/retrieval of rows by the values in a column. <span class="marks">[1]</span></p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Outline how an index speeds up a query <span class="marks">[2]</span></p><p>The DBMS keeps a separate sorted structure (e.g. a B-tree) of the column's values with pointers to the rows <span class="marks">[1]</span>; a search walks that structure instead of scanning every row of the table <span class="marks">[1]</span>.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Describe the effect of an index on INSERT and UPDATE <span class="marks">[2]</span></p><p>Every change to the indexed column must also be written into the index structure <span class="marks">[1]</span>, so writes take longer and the database uses more storage <span class="marks">[1]</span>.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Explain why a column used in every customer search should be indexed <span class="marks">[2]</span></p><p>Searches on that column happen constantly, <em>so</em> the cost of a full scan is paid on every lookup <span class="marks">[1]</span>; <em>because</em> an index lets the DBMS jump to matching rows, each search becomes much faster and the extra write cost is paid rarely by comparison <span class="marks">[1]</span>.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Construct the SQL to index Members.LastName <span class="marks">[1]</span></p><pre class="sql">CREATE INDEX idx_members_lastname
+ON Members (LastName);</pre><p class="muted">Any sensible index name. Prose earns nothing here.</p></div></div>
+    <div class="card reveal"><div class="hidden-content"><p class="kicker">Evaluate indexing a column that changes many times per second <span class="marks">[3]</span></p><p>Benefit: reads on the column get faster <span class="marks">[1]</span>. Cost: each of the many writes must update the index too, which can make the system slower overall <span class="marks">[1]</span>. Judgment: only worth it if the column is read far more than it is written; for a write-heavy column, don't index it, or index a more stable column instead <span class="marks">[1]</span>.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ 8 GRADE THE ANSWER ============ -->
+<section class="slide" data-section="Command terms" data-time="3 min · 31–34">
+  <h2>🎯 Be the examiner: three answers, one question</h2>
+  <div class="card"><p class="lead"><strong>Explain why normalizing a database to 3NF reduces update anomalies.</strong> <span class="marks">[3]</span></p></div>
+  <div class="grid cols3 compact">
+    <div class="card"><p class="kicker">Answer A</p><p>"Because 3NF is the best normal form and it removes redundancy, so the database is more efficient."</p><div class="card reveal"><div class="hidden-content"><p><strong>1 / 3.</strong> Names redundancy [1]. No mechanism (what depends on what), no link from redundancy to an anomaly, and "efficient" is not the question.</p></div></div></div>
+    <div class="card"><p class="kicker">Answer B</p><p>"In 3NF every non-key column depends only on the primary key, so each fact is stored in exactly one row. If a customer's city changes, you update one row rather than many, so the copies can never disagree."</p><div class="card reveal"><div class="hidden-content"><p><strong>3 / 3.</strong> Dependency rule [1]; each fact stored once [1]; therefore one update, no inconsistency [1]. Because, so, example. This is what an explain looks like.</p></div></div></div>
+    <div class="card"><p class="kicker">Answer C</p><p>"Normalization splits the data into more tables with joins between them. This makes updates run faster, so there are fewer anomalies."</p><div class="card reveal"><div class="hidden-content"><p><strong>0 / 3.</strong> Splitting into tables is true but not tied to dependencies; "faster" is wrong (joins cost time) and speed is not what an anomaly is. Confident and wrong earns the same as blank.</p></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 9 MINI-CASE: SPREADSHEET ============ -->
+<section class="slide" data-section="Mini-case · the clinic" data-time="4 min · 34–38">
+  <p class="kicker">Integrated mini-case · A3.2 + A3.3 · the exam's Section B shape</p>
+  <h2>Paws &amp; Claws Veterinary Clinic keeps everything in one sheet 🐾</h2>
+  <p class="lead">The clinic records owners, their pets, the vets, and every appointment. <strong>Click every cell that will cause trouble.</strong> There are <strong>6</strong>.</p>
+  <div class="dt-wrap">
+    <table class="dt spot" id="spotTable">
+      <tr><th>OwnerName</th><th>OwnerPhone</th><th>Pets</th><th>VetName</th><th>VetSpecialty</th><th>ApptDate</th><th>Fee</th></tr>
+      <tr><td>Priya Nair</td><td>07700 900101</td><td data-bad="Two pets in one cell: not atomic (1NF)">Rex, Bella</td><td>Amira Haddad</td><td>Small animals</td><td>2026-08-03</td><td>45</td></tr>
+      <tr><td data-bad="Same owner typed two ways: inconsistent data">P. Nair</td><td data-bad="Typo in a repeated fact: update anomaly waiting to happen">07700 900110</td><td>Rex</td><td>Sofia Lindqvist</td><td>Surgery</td><td>2026-08-14</td><td>150</td></tr>
+      <tr><td>Marcus Oyelaran</td><td>07700 900104</td><td>Ziggy</td><td>James Cole</td><td data-bad="Specialty depends on the vet, not on this appointment: transitive dependency (3NF)">Exotics</td><td>2026-08-05</td><td>30</td></tr>
+      <tr><td>Elena Sato</td><td>07700 900103</td><td>Luna</td><td data-bad="Vet name repeated on every appointment: redundancy; rename the vet and every row must change">Sofia Lindqvist</td><td>Surgery</td><td>2026-08-10</td><td>320</td></tr>
+      <tr><td>Hana Novak</td><td>07700 900105</td><td>Pip</td><td data-bad="Pip has never had an appointment, yet we must store empty vet data to keep the owner: insertion anomaly">—</td><td>—</td><td>—</td><td>0</td></tr>
+    </table>
+  </div>
+  <p class="scorechip">Found: <span id="spotScore">0</span> / 6</p>
+  <p class="muted" id="spotDone" style="display:none">All six. Non-atomic cells, inconsistency, redundancy, a transitive dependency and an insertion anomaly: the same diseases as the school-club sheet three weeks ago. You know the cure.</p>
+</section>
+
+<!-- ============ 10 MINI-CASE: DESIGN TASK ============ -->
+<section class="slide" data-section="Mini-case · the clinic" data-time="10 min · 38–48">
+  <h2>🏆 Design it: from the sheet to 3NF in eight minutes</h2>
+  <div class="grid cols2">
+    <div>
+      <p class="lead">In pairs, on the handout (page 1):</p>
+      <p>1. The <strong>entities</strong> (hint: four) and an <strong>ERD</strong> in crow's foot, both directions read</p>
+      <p>2. Each table's <strong>columns with datatypes</strong>, every <strong>PK</strong> and <strong>FK</strong> marked</p>
+      <p>3. <strong>One dependency you removed</strong> and which normal form it would have broken</p>
+      <div class="card"><h3>The clinic must record…</h3><p>Owners (name, phone, email) · their pets (name, species, date of birth; a pet has exactly one owner) · vets (name, specialty) · every appointment: which pet, which vet, the date, the reason, and the fee charged.</p></div>
+    </div>
+    <div style="text-align:center">
+      <div class="countdown" id="cd">08:00</div>
+      <div class="cd-ctrl" style="justify-content:center">
+        <button data-cd="start">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="-60">&minus;1 min</button><button data-cd="+60">+1 min</button>
+      </div>
+      <p class="muted" style="margin-top:1rem">Timer beeps at zero. Exam pace: this is roughly a 6-mark question.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 MINI-CASE: MODEL ANSWER ============ -->
+<section class="slide" data-section="Mini-case · the clinic" data-time="4 min · 48–52">
+  <h2>Model answer: compare, don't copy</h2>
+  <div class="grid cols2">
+    <div class="card">
+      <svg class="erd-svg" viewBox="0 0 640 300" role="img" aria-label="Clinic ERD: Owners one-to-many Pets one-to-many Appointments many-to-one Vets">
+        <rect x="20" y="20" width="200" height="96" rx="6" class="ent"/>
+        <text x="32" y="42" class="ent-title">OWNERS</text>
+        <text x="32" y="62" class="ent-attr">🔑 OwnerID (PK)</text>
+        <text x="32" y="80" class="ent-attr">FirstName, LastName</text>
+        <text x="32" y="98" class="ent-attr">Phone, Email</text>
+        <rect x="20" y="184" width="200" height="96" rx="6" class="ent"/>
+        <text x="32" y="206" class="ent-title">PETS</text>
+        <text x="32" y="226" class="ent-attr">🔑 PetID (PK)</text>
+        <text x="32" y="244" class="ent-attr">Name, Species, DateOfBirth</text>
+        <text x="32" y="262" class="ent-attr">OwnerID (FK)</text>
+        <rect x="380" y="184" width="240" height="96" rx="6" class="ent"/>
+        <text x="392" y="206" class="ent-title">APPOINTMENTS</text>
+        <text x="392" y="226" class="ent-attr">🔑 ApptID (PK)</text>
+        <text x="392" y="244" class="ent-attr">ApptDate, Reason, Fee</text>
+        <text x="392" y="262" class="ent-attr">PetID (FK), VetID (FK)</text>
+        <rect x="400" y="20" width="200" height="96" rx="6" class="ent"/>
+        <text x="412" y="42" class="ent-title">VETS</text>
+        <text x="412" y="62" class="ent-attr">🔑 VetID (PK)</text>
+        <text x="412" y="80" class="ent-attr">FirstName, LastName</text>
+        <text x="412" y="98" class="ent-attr">Specialty</text>
+        <!-- Owners 1 -- 0..M Pets (vertical) -->
+        <line x1="120" y1="116" x2="120" y2="184" class="flowline"/>
+        <line x1="110" y1="126" x2="130" y2="126" class="flowline"/><line x1="110" y1="134" x2="130" y2="134" class="flowline"/>
+        <circle cx="120" cy="156" r="6" class="flowline"/>
+        <line x1="120" y1="170" x2="108" y2="184" class="flowline"/><line x1="120" y1="170" x2="132" y2="184" class="flowline"/>
+        <text x="132" y="154" class="ent-attr" fill="#2B5CAD">owns ▾</text>
+        <!-- Pets 1 -- 0..M Appointments (horizontal) -->
+        <line x1="220" y1="232" x2="380" y2="232" class="flowline"/>
+        <line x1="232" y1="222" x2="232" y2="242" class="flowline"/><line x1="240" y1="222" x2="240" y2="242" class="flowline"/>
+        <circle cx="352" cy="232" r="6" class="flowline"/>
+        <line x1="366" y1="232" x2="380" y2="220" class="flowline"/><line x1="366" y1="232" x2="380" y2="244" class="flowline"/>
+        <text x="262" y="222" class="ent-attr" fill="#2B5CAD">attends ▸</text>
+        <!-- Vets 1 -- 0..M Appointments (vertical) -->
+        <line x1="500" y1="116" x2="500" y2="184" class="flowline"/>
+        <line x1="490" y1="126" x2="510" y2="126" class="flowline"/><line x1="490" y1="134" x2="510" y2="134" class="flowline"/>
+        <circle cx="500" cy="156" r="6" class="flowline"/>
+        <line x1="500" y1="170" x2="488" y2="184" class="flowline"/><line x1="500" y1="170" x2="512" y2="184" class="flowline"/>
+        <text x="512" y="154" class="ent-attr" fill="#2B5CAD">conducts ▾</text>
+      </svg>
+    </div>
+    <div>
+      <div class="legend"><span class="lg-pk">PK</span><span class="lg-fk">FK</span></div>
+      <div class="grid cols2 compact">
+        <div class="dt-wrap"><table class="dt"><caption>Owners</caption><tr><th class="pk">OwnerID</th><td>INTEGER</td></tr><tr><th>FirstName</th><td>VARCHAR(50)</td></tr><tr><th>LastName</th><td>VARCHAR(50)</td></tr><tr><th>Phone</th><td>VARCHAR(20)</td></tr><tr><th>Email</th><td>VARCHAR(100)</td></tr></table></div>
+        <div class="dt-wrap"><table class="dt"><caption>Pets</caption><tr><th class="pk">PetID</th><td>INTEGER</td></tr><tr><th>Name</th><td>VARCHAR(50)</td></tr><tr><th>Species</th><td>VARCHAR(30)</td></tr><tr><th>DateOfBirth</th><td>DATE</td></tr><tr><th class="fk">OwnerID</th><td>INTEGER</td></tr></table></div>
+        <div class="dt-wrap"><table class="dt"><caption>Vets</caption><tr><th class="pk">VetID</th><td>INTEGER</td></tr><tr><th>FirstName</th><td>VARCHAR(50)</td></tr><tr><th>LastName</th><td>VARCHAR(50)</td></tr><tr><th>Specialty</th><td>VARCHAR(40)</td></tr></table></div>
+        <div class="dt-wrap"><table class="dt"><caption>Appointments</caption><tr><th class="pk">ApptID</th><td>INTEGER</td></tr><tr><th class="fk">PetID</th><td>INTEGER</td></tr><tr><th class="fk">VetID</th><td>INTEGER</td></tr><tr><th>ApptDate</th><td>DATE</td></tr><tr><th>Reason</th><td>VARCHAR(60)</td></tr><tr><th>Fee</th><td>DECIMAL(7,2)</td></tr></table></div>
+      </div>
+    </div>
+  </div>
+  <div class="card amber"><h3>Why this is 3NF</h3><p>Every non-key column depends on the key, the whole key, and nothing but the key. <strong>Specialty sits in Vets, not Appointments</strong>: storing it per appointment would be Appointment → Vet → Specialty, a transitive dependency. <strong>Phone sits in Owners, not Pets</strong>, for the same reason. Each pet's owner is one FK; the "Rex, Bella" cell became two rows in Pets.</p></div>
+</section>
+
+<!-- ============ 12 CREATE TABLE ============ -->
+<section class="slide" data-section="Mini-case · the clinic" data-time="4 min · 52–56">
+  <h2>From the logical schema to DDL: click each line</h2>
+  <div class="line-reveal">
+    <div class="l">CREATE TABLE Appointments (</div><div class="m">DDL: defines structure. Table names are plural nouns by convention; the exam accepts any consistent naming.</div>
+    <div class="l">  ApptID    INTEGER      PRIMARY KEY,</div><div class="m">PK: unique, NOT NULL, never changes. INTEGER because it is a counter, never text.</div>
+    <div class="l">  PetID     INTEGER      NOT NULL,</div><div class="m">NOT NULL: an appointment without a pet makes no sense. This is the modality "exactly one" from the ERD, written as a constraint.</div>
+    <div class="l">  VetID     INTEGER      NOT NULL,</div><div class="m">Same for the vet.</div>
+    <div class="l">  ApptDate  DATE         NOT NULL,</div><div class="m">DATE, so BETWEEN and ORDER BY work on real dates. Text dates sort wrongly the moment formats differ.</div>
+    <div class="l">  Reason    VARCHAR(60),</div><div class="m">Free text, optional. VARCHAR(n) caps the length; TEXT would also do.</div>
+    <div class="l">  Fee       DECIMAL(7,2) CHECK (Fee >= 0),</div><div class="m">Money is DECIMAL. A CHECK constraint is a rule the DBMS enforces on every INSERT and UPDATE (this is the logical schema's job, not the app's).</div>
+    <div class="l">  FOREIGN KEY (PetID) REFERENCES Pets(PetID),</div><div class="m">Referential integrity: every PetID here must exist in Pets. The DBMS refuses an orphan appointment and refuses deleting a pet that still has appointments.</div>
+    <div class="l">  FOREIGN KEY (VetID) REFERENCES Vets(VetID)</div><div class="m">The second relationship. Two FKs in one table is how "each appointment is for one pet and one vet" is built.</div>
+    <div class="l">);</div><div class="m">Order matters when you build a database: Owners, Vets, then Pets, then Appointments, because a FK can only reference a table that already exists.</div>
+  </div>
+</section>
+
+<!-- ============ 13 SANDBOX ============ -->
+<section class="slide sb-slide" data-section="Mini-case · the clinic" data-time="sandbox · 12 min · 56–68">
+  <h2>🧪 Query the clinic: T1–T6 everyone, H1–H4 HL</h2>
+  <p>The four tables are built and filled (today is 2026-09-11). Pick a task, write the query, <strong>Run</strong>, then <strong>Check</strong>. Column names in your output don't matter; the values do.</p>
+  <div class="sandbox" data-sb="clinic"></div>
+</section>
+
+<!-- ============ 14 PAPER 1 TECHNIQUE ============ -->
+<section class="slide" data-section="Exam technique" data-time="4 min · 68–72">
+  <h2>Tuesday, Paper 1 style: six habits that are worth marks</h2>
+  <div class="grid cols3 compact">
+    <div class="card"><p class="kicker">1 · A mark a minute</p><p>SL 60 minutes, HL 80. Write the marks in the margin and move on when the time is spent. Come back if there's time; there usually is.</p></div>
+    <div class="card"><p class="kicker">2 · Verb first</p><p>Circle the command term before reading the rest. <em>State</em> gets a phrase; <em>explain</em> gets because-and-so; <em>evaluate</em> gets both sides and a verdict.</p></div>
+    <div class="card"><p class="kicker">3 · Use the scenario's names</p><p>"The Appointments table's VetID foreign key" beats "the foreign key". Generic answers to scenario questions lose the application mark.</p></div>
+    <div class="card"><p class="kicker">4 · SQL is SQL</p><p>Whole statement, keywords in capitals, exact column names, quotes around text, semicolon. Describing the query in English earns nothing on a <em>construct</em>.</p></div>
+    <div class="card"><p class="kicker">5 · One idea per mark</p><p>A 3-mark question wants three distinct points, not one point three ways. Number them if it helps you count.</p></div>
+    <div class="card"><p class="kicker">6 · Draw, then label</p><p>An ERD question: boxes, lines, crow's feet at <em>both</em> ends, PK and FK labeled. A missing line end is a missing mark.</p></div>
+  </div>
+  <div class="card amber"><h3>Section B, the extended scenario</h3><p>It will look like today: a scenario → identify entities → ERD → normalized tables → CREATE TABLE → queries. Budget by the marks printed on each part. The design part is where students lose time by redrawing; sketch once in pencil, then commit.</p></div>
+</section>
+
+<!-- ============ 15 CHECKLIST Q&A ============ -->
+<section class="slide" data-section="Exam technique" data-time="4 min · 72–76">
+  <h2>The review checklist: which two do you want back?</h2>
+  <p class="muted">Vote: each pair names the two items they are least sure of. The most-named get 90 seconds each now, the rest go on Tuesday's warm-up. Tuesday's paper covers A3.1 to A3.3 (HL: to A3.3.6). A3.4 is next Wednesday's HL lesson.</p>
+  <ul class="check">
+    <li><strong>A3.1</strong> Features, benefits and limitations of a relational database</li>
+    <li><strong>A3.2.1</strong> Conceptual, logical, physical schemas; data independence</li>
+    <li><strong>A3.2.2</strong> ERDs with cardinality and modality (crow's foot)</li>
+    <li><strong>A3.2.3</strong> Choose and justify datatypes</li>
+    <li><strong>A3.2.4</strong> Tables with primary, foreign and composite keys</li>
+    <li><strong>A3.2.5</strong> 1NF, 2NF, 3NF; partial and transitive dependencies</li>
+    <li><strong>A3.2.6</strong> Design a normalized database from a scenario</li>
+    <li><strong>A3.2.7</strong> Evaluate denormalization</li>
+    <li><strong>A3.3.1</strong> DDL vs DML</li>
+    <li><strong>A3.3.2</strong> Queries across two tables: JOIN, WHERE, LIKE, BETWEEN, ORDER BY, DISTINCT</li>
+    <li><strong>A3.3.3</strong> INSERT, UPDATE, DELETE; the cost of indexes</li>
+    <li class="hl"><strong>A3.3.4</strong> Aggregates and GROUP BY / HAVING</li>
+    <li class="hl"><strong>A3.3.5</strong> Virtual vs materialized views; the seven benefits</li>
+    <li class="hl"><strong>A3.3.6</strong> Transactions: ACID, BEGIN / COMMIT / ROLLBACK</li>
+    <li class="hl"><strong>A3.4.1</strong> NoSQL, cloud, spatial, in-memory databases <span class="muted">· taught Wed 16 Sep, not on Tuesday's paper</span></li>
+    <li class="hl"><strong>A3.4.2</strong> Data warehouses: objectives and characteristics <span class="muted">· Wed 16 Sep</span></li>
+    <li class="hl"><strong>A3.4.3</strong> OLAP operations and data-mining techniques <span class="muted">· Wed 16 Sep</span></li>
+    <li class="hl"><strong>A3.4.4</strong> Distributed databases <span class="muted">· Wed 16 Sep</span></li>
+  </ul>
+</section>
+
+<!-- ============ 16 EXIT TICKET ============ -->
+<section class="slide" data-section="Exit ticket" data-time="7 min · 76–83">
+  <h2>Exit ticket: handout page 2, on your own, 6 minutes</h2>
+  <p class="muted">Exam conditions. Everyone does 1–3; HL also does 4. Collected, then we self-mark from the reveals.</p>
+  <div class="q-item"><p class="q-text">1. Outline what is meant by <em>referential integrity</em>. <span class="marks">[2]</span></p></div>
+  <div class="q-item"><p class="q-text">2. A clinic's Pets table has the columns PetID (PK), Name, OwnerID, OwnerPhone. Identify the normal form this violates and explain how to fix it. <span class="marks">[3]</span></p></div>
+  <div class="q-item"><p class="q-text">3. Construct an SQL query that lists the <code>Name</code> of every pet whose <code>Species</code> is 'Dog' and whose <code>DateOfBirth</code> is before 2020-01-01, in alphabetical order. <span class="marks">[3]</span></p></div>
+  <div class="q-item"><p class="q-text">4. <span class="pill hl">HL</span> Outline two benefits of using a database view. <span class="marks">[2]</span></p></div>
+</section>
+
+<!-- ============ 17 WRAP ============ -->
+<section class="slide" data-section="Wrap" data-time="2 min · 83–85">
+  <h2>Before Tuesday</h2>
+  <div class="grid cols2">
+    <div class="card"><p class="kicker">Everyone · due Tue 15 Sep, 13:55</p><h3>Study for the Major Assessment</h3><p>Use the review checklist on the week plan. Redo the exit tickets you found hardest (A3.2, A3.3, today's) and the InThinking worksheets for those sub-topics. Re-run today's clinic queries from memory in the sandbox.</p></div>
+    <div class="card amber"><p class="kicker">HL · due Wed 16 Sep, 12:45</p><h3>InThinking A 3.4.3 and A 3.4.4</h3><p>OLAP and data mining; distributed databases. Read the eBook pages and complete both worksheets <strong>for Wednesday's lesson, not for the test</strong>. Wednesday is the A3.4 lesson: all four sub-topics, using your A 3.4.1–3.4.4 worksheets.</p></div>
+  </div>
+  <div class="card"><h3>Tuesday 15 September, 13:55</h3><p><strong>Major Assessment, Theme A3 Databases</strong>, IB Paper 1 style. Section A short answers on A3.1–A3.3 (all) · Section B scenario (all) · Section C on A3.3.4–A3.3.6 (HL only). <strong>Only what has been taught in class is examined; A3.4 is not on this paper.</strong> SL 60 min, HL 80 min. Pen, no notes, no devices. No retakes; it counts as the unit test in your predicted-grade average.</p></div>
+  <p class="muted">All deadlines are the start of the lesson.</p>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  const tpanel=document.getElementById('tpanel');
+  const tbody=document.getElementById('tpanel-body');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+' — slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='A3 wrap-up · '+(slides[cur].dataset.section||'');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+    const notes=slides[cur].querySelector('.tnotes');
+    if(tbody)tbody.innerHTML=notes?notes.innerHTML:'<p>No notes for this slide.</p>';
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  const notesbtn=document.getElementById('notesbtn');
+  function toggleNotes(){if(!tpanel)return;tpanel.classList.toggle('open');notesbtn.classList.toggle('on',tpanel.classList.contains('open'));}
+  if(notesbtn)notesbtn.addEventListener('click',toggleNotes);
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='t'||e.key==='T'){toggleNotes();}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  document.querySelectorAll('.line-reveal').forEach(box=>{
+    const ls=[...box.querySelectorAll('.l')],ms=[...box.querySelectorAll('.m')];
+    ls.forEach((l,i)=>{l.setAttribute('tabindex','0');
+      const on=()=>{l.classList.add('on');ms[i].classList.add('on');};
+      l.addEventListener('click',on);l.addEventListener('keydown',e=>{if(e.key==='Enter')on();});
+    });
+  });
+
+  const scores={};
+  ['r1','r2','r3'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+  const spotTable=document.getElementById('spotTable');
+  if(spotTable){
+    let found=0;
+    spotTable.querySelectorAll('td').forEach(td=>{
+      td.addEventListener('click',()=>{
+        if(td.classList.contains('found')||td.classList.contains('clean'))return;
+        if(td.dataset.bad){
+          td.classList.add('found');td.title=td.dataset.bad;found++;
+          document.getElementById('spotScore').textContent=found;
+          if(found===6)document.getElementById('spotDone').style.display='block';
+        }else{
+          td.classList.add('clean');
+          setTimeout(()=>td.classList.remove('clean'),700);
+        }
+      });
+    });
+  }
+
+  const KW=/\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|ORDER|BY|ASC|DESC|INNER|LEFT|RIGHT|FULL|OUTER|JOIN|ON|AS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|INDEX|VIEW|ADD|PRIMARY|FOREIGN|KEY|REFERENCES|UNIQUE|CHECK|INTEGER|INT|VARCHAR|TEXT|DATE|DECIMAL|BEGIN|TRANSACTION|COMMIT|ROLLBACK|GROUP|HAVING|COUNT|SUM|AVG|MAX|MIN)\b/gi;
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function color(src){
+    const parts=[];let re=/('(?:[^']|'')*')|(--[^\n]*)/g,last=0,m;
+    while((m=re.exec(src))){
+      parts.push(plain(src.slice(last,m.index)));
+      if(m[1])parts.push('<span class="str">'+esc(m[1])+'</span>');else parts.push('<span class="cmt">'+esc(m[2])+'</span>');
+      last=re.lastIndex;
+    }
+    parts.push(plain(src.slice(last)));
+    return parts.join('');
+    function plain(t){return esc(t).replace(KW,'<span class="kw">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>');}
+  }
+  document.querySelectorAll('pre.sql').forEach(p=>{p.innerHTML=color(p.textContent);});
+
+  const cd=document.getElementById('cd');
+  if(cd){
+    let total=480,left=480,timer=null;
+    function render(){
+      const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');
+      cd.textContent=m+':'+s;cd.classList.toggle('low',left<=60);
+    }
+    function beep(){
+      try{const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        [0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});
+      }catch(e){}
+    }
+    document.querySelectorAll('[data-cd]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const a=b.dataset.cd;
+        if(a==='start'&&!timer){timer=setInterval(()=>{left--;render();if(left<=0){clearInterval(timer);timer=null;beep();}},1000);}
+        else if(a==='pause'){clearInterval(timer);timer=null;}
+        else if(a==='reset'){clearInterval(timer);timer=null;left=total;render();}
+        else{left=Math.max(0,left+ +a);render();}
+      });
+    });
+    render();
+  }
+
+  /* ================= SQL ENGINE ================= */
+  const SEED=`
+CREATE TABLE Owners (OwnerID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Phone VARCHAR(20), Email VARCHAR(100));
+CREATE TABLE Vets (VetID INTEGER PRIMARY KEY, FirstName VARCHAR(50), LastName VARCHAR(50), Specialty VARCHAR(40));
+CREATE TABLE Pets (PetID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL, Species VARCHAR(30), DateOfBirth DATE, OwnerID INTEGER NOT NULL, FOREIGN KEY (OwnerID) REFERENCES Owners(OwnerID));
+CREATE TABLE Appointments (ApptID INTEGER PRIMARY KEY, PetID INTEGER NOT NULL, VetID INTEGER NOT NULL, ApptDate DATE NOT NULL, Reason VARCHAR(60), Fee DECIMAL(7,2) CHECK (Fee >= 0), FOREIGN KEY (PetID) REFERENCES Pets(PetID), FOREIGN KEY (VetID) REFERENCES Vets(VetID));
+INSERT INTO Owners VALUES (1,'Priya','Nair','07700 900101','priya.nair@example.com'),(2,'Tom','Bishop','07700 900102','tom.bishop@example.com'),(3,'Elena','Sato','07700 900103','elena.sato@example.com'),(4,'Marcus','Oyelaran','07700 900104','m.oyelaran@example.com'),(5,'Hana','Novak','07700 900105',NULL);
+INSERT INTO Vets VALUES (1,'Amira','Haddad','Small animals'),(2,'James','Cole','Exotics'),(3,'Sofia','Lindqvist','Surgery');
+INSERT INTO Pets VALUES (1,'Rex','Dog','2019-04-12',1),(2,'Bella','Cat','2021-11-03',1),(3,'Mochi','Rabbit','2022-06-20',2),(4,'Luna','Dog','2017-02-28',3),(5,'Ziggy','Parrot','2015-09-09',4),(6,'Nala','Cat','2020-01-15',4),(7,'Pip','Hamster','2024-03-01',5);
+INSERT INTO Appointments VALUES (1,1,1,'2026-08-03','Vaccination',45.00),(2,2,1,'2026-08-03','Check-up',35.00),(3,5,2,'2026-08-05','Beak trim',30.00),(4,4,3,'2026-08-10','Dental surgery',320.00),(5,1,3,'2026-08-14','X-ray',150.00),(6,3,2,'2026-08-18','Check-up',35.00),(7,6,1,'2026-08-21','Vaccination',45.00),(8,4,1,'2026-09-01','Post-op check',35.00),(9,2,1,'2026-09-04','Vaccination',45.00),(10,5,2,'2026-09-08','Check-up',40.00);
+`;
+  const SCHEMA_TEXT=`<b>Owners</b>(OwnerID PK, FirstName, LastName, Phone, Email)
+<b>Pets</b>(PetID PK, Name, Species, DateOfBirth, OwnerID FK→Owners)
+<b>Vets</b>(VetID PK, FirstName, LastName, Specialty)
+<b>Appointments</b>(ApptID PK, PetID FK→Pets, VetID FK→Vets, ApptDate, Reason, Fee CHECK ≥ 0)
+Dates are text 'YYYY-MM-DD'. Today is '2026-09-11'. 5 owners, 7 pets, 3 vets, 10 appointments.`;
+
+  let SQLmod=null,db=null;
+  const chip=document.getElementById('enginechip');
+  function freshDb(){const d=new SQLmod.Database();d.run('PRAGMA foreign_keys=ON;');d.run(SEED);return d;}
+  function resetDb(){if(!SQLmod)return;if(db)db.close();db=freshDb();}
+  function engineReady(){return !!db;}
+
+  if(typeof initSqlJs==='function'){
+    initSqlJs().then(SQL=>{SQLmod=SQL;db=freshDb();chip.textContent='SQL engine · ready';chip.classList.add('ok');})
+      .catch(e=>{chip.textContent='SQL engine · failed to load';chip.classList.add('err');});
+  }else{chip.textContent='SQL engine · failed to load';chip.classList.add('err');}
+
+  function runSql(d,sql,lenient){
+    let cols=[],rows=[],any=false;
+    for(const st of d.iterateStatements(sql)){
+      const c=st.getColumnNames();
+      if(c.length){cols=c;rows=[];any=true;while(st.step())rows.push(st.get());}
+      else{try{st.step();}catch(e){if(!(lenient&&/constraint/i.test(e.message)))throw e;}}
+    }
+    return {cols,rows,any,changes:d.getRowsModified()};
+  }
+  function friendly(msg){
+    if(/CHECK constraint/i.test(msg))return msg+' — a rule on the table refused this change (Fee must be ≥ 0).';
+    if(/no such table/i.test(msg))return msg+' — check the spelling against the Tables button; if it is a view, create it first.';
+    if(/cannot start a transaction within a transaction/i.test(msg))return msg+' — you already ran BEGIN. COMMIT or ROLLBACK first (or Reset database).';
+    if(/cannot rollback|cannot commit/i.test(msg))return msg+' — there is no open transaction. Run BEGIN first.';
+    if(/because it is a view/i.test(msg))return msg+' — a view built on a join is read-only. Change the base table instead.';
+    if(/misuse of aggregate/i.test(msg))return msg+' — an aggregate in WHERE. Counts only exist after GROUP BY: use HAVING.';
+    if(/already exists/i.test(msg))return msg+' — Reset database, or DROP VIEW name; first.';
+    if(/UNIQUE constraint/i.test(msg))return msg+' — that row already exists. You probably ran the statement twice (Reset database to start over).';
+    if(/FOREIGN KEY constraint/i.test(msg))return msg+' — the value refers to a row that does not exist in the other table.';
+    if(/NOT NULL constraint/i.test(msg))return msg+' — that column may not be empty.';
+    if(/no such column/i.test(msg))return msg+' — check spelling; text values need single quotes; prefix with the table alias if two tables share the name.';
+    if(/ambiguous column/i.test(msg))return msg+' — say which table: p.Name, o.LastName.';
+    return msg;
+  }
+  function norm(v){return v===null||v===undefined?'NULL':String(v);}
+  function sameRows(a,b,ordered){
+    const A=a.map(r=>r.map(norm).join('')),B=b.map(r=>r.map(norm).join(''));
+    if(A.length!==B.length)return false;
+    if(!ordered){A.sort();B.sort();}
+    return A.every((x,i)=>x===B[i]);
+  }
+  function renderTable(out,cols,rows,limit){
+    limit=limit||60;
+    let h='<div class="dt-wrap"><table class="dt"><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>';
+    rows.slice(0,limit).forEach(r=>{h+='<tr>'+r.map(v=>v===null?'<td class="null">NULL</td>':'<td>'+esc(String(v))+'</td>').join('')+'</tr>';});
+    h+='</table></div>';
+    if(rows.length>limit)h+='<p class="msg">… '+(rows.length-limit)+' more rows not shown</p>';
+    out.insertAdjacentHTML('beforeend',h);
+  }
+
+  const SANDBOXES={
+    clinic:{answers:true,starter:'SELECT * FROM Pets;',tasks:[
+      {name:'T1',title:'WHERE',prompt:'The <strong>Name</strong> and <strong>Species</strong> of every pet that is a <strong>Dog</strong>.',hint:"Text needs single quotes: WHERE Species = 'Dog'.",ref:"SELECT Name, Species FROM Pets WHERE Species = 'Dog';"},
+      {name:'T2',title:'LIKE',prompt:'<strong>FirstName</strong> and <strong>LastName</strong> of every owner whose last name <strong>begins with N</strong>.',hint:"LIKE 'N%' — the % means any characters after the N.",ref:"SELECT FirstName, LastName FROM Owners WHERE LastName LIKE 'N%';"},
+      {name:'T3',title:'BETWEEN',prompt:'<strong>ApptID, ApptDate, Reason</strong> for every appointment from <strong>10 to 31 August 2026</strong> inclusive.',hint:"BETWEEN '2026-08-10' AND '2026-08-31' — dates are quoted text in YYYY-MM-DD.",ref:"SELECT ApptID, ApptDate, Reason FROM Appointments WHERE ApptDate BETWEEN '2026-08-10' AND '2026-08-31';"},
+      {name:'T4',title:'ORDER BY',prompt:'<strong>ApptID, Reason, Fee</strong> for every appointment, <strong>most expensive first</strong>. (Ordered check.)',hint:'ORDER BY Fee DESC.',ref:"SELECT ApptID, Reason, Fee FROM Appointments ORDER BY Fee DESC;",ordered:true},
+      {name:'T5',title:'INNER JOIN',prompt:'Every pet\'s <strong>Name</strong> next to its owner\'s <strong>LastName</strong>. Two columns, seven rows.',hint:'FROM Pets p JOIN Owners o ON p.OwnerID = o.OwnerID',ref:"SELECT p.Name, o.LastName FROM Pets p JOIN Owners o ON p.OwnerID = o.OwnerID;"},
+      {name:'T6',title:'LEFT JOIN',prompt:'The <strong>Name</strong> of every pet that has <strong>never had an appointment</strong>. One column.',hint:'LEFT JOIN Appointments, then keep the rows where the appointment side IS NULL. An inner join cannot show what is missing.',ref:"SELECT p.Name FROM Pets p LEFT JOIN Appointments a ON p.PetID = a.PetID WHERE a.ApptID IS NULL;"},
+      {name:'H1',title:'GROUP BY',hl:true,prompt:'<span class="pill hl">HL</span> Each vet\'s <strong>LastName</strong> and their <strong>number of appointments</strong>, busiest first. (Ordered check.)',hint:'JOIN Vets, GROUP BY v.LastName, ORDER BY the count DESC.',ref:"SELECT v.LastName, COUNT(*) AS Visits FROM Appointments a JOIN Vets v ON a.VetID = v.VetID GROUP BY v.LastName ORDER BY Visits DESC;",ordered:true},
+      {name:'H2',title:'HAVING',hl:true,prompt:'<span class="pill hl">HL</span> Every <strong>Species</strong> the clinic has <strong>more than one</strong> of. One column.',hint:'GROUP BY Species HAVING COUNT(*) > 1. WHERE cannot see the count.',ref:"SELECT Species FROM Pets GROUP BY Species HAVING COUNT(*) > 1;"},
+      {name:'H3',title:'VIEW',hl:true,prompt:'<span class="pill hl">HL</span> Create a view <strong>UpcomingVisits</strong> with the pet\'s <strong>Name</strong>, the vet\'s <strong>LastName</strong> and the <strong>ApptDate</strong> for every appointment on or after <strong>2026-09-01</strong>.',hint:"CREATE VIEW UpcomingVisits AS SELECT p.Name, v.LastName, a.ApptDate FROM Appointments a JOIN Pets p ON … JOIN Vets v ON … WHERE a.ApptDate >= '2026-09-01';",dml:true,ref:"CREATE VIEW UpcomingVisits AS SELECT p.Name, v.LastName, a.ApptDate FROM Appointments a JOIN Pets p ON a.PetID = p.PetID JOIN Vets v ON a.VetID = v.VetID WHERE a.ApptDate >= '2026-09-01';",verify:"SELECT * FROM UpcomingVisits;"},
+      {name:'H4',title:'TRANSACTION',hl:true,prompt:'<span class="pill hl">HL</span> Luna\'s post-op check (appointment <strong>8</strong>) moves to vet <strong>3</strong> and the fee becomes <strong>40</strong>. Make both changes as <strong>one transaction</strong> and commit.',hint:'BEGIN TRANSACTION; UPDATE … SET VetID = 3 WHERE ApptID = 8; UPDATE … SET Fee = 40 WHERE ApptID = 8; COMMIT;',dml:true,ref:"BEGIN TRANSACTION; UPDATE Appointments SET VetID = 3 WHERE ApptID = 8; UPDATE Appointments SET Fee = 40 WHERE ApptID = 8; COMMIT;",verify:"SELECT VetID, Fee FROM Appointments WHERE ApptID = 8;"}
+    ]}
+  };
+
+  document.querySelectorAll('.sandbox[data-sb]').forEach(box=>{
+    const cfg=SANDBOXES[box.dataset.sb];if(!cfg)return;
+    let ti=0;const solved=new Set();
+    box.innerHTML=`
+      <div class="sb-tasks">
+        <div class="sb-tasklist"></div>
+        <div class="sb-prompt"><p class="kicker"></p><p class="sb-text"></p><p class="sb-hint"></p></div>
+        <div class="sb-tools"><button data-act="hint">Hint</button><button data-act="answer">Show answer</button><button data-act="schema">Tables</button><button data-act="reset">Reset database</button></div>
+        <div class="sb-schema">${SCHEMA_TEXT}</div>
+        <p class="scorechip">Solved: <span class="sb-solved">0</span> / ${cfg.tasks.length}</p>
+      </div>
+      <div class="sb-editor">
+        <textarea spellcheck="false" aria-label="SQL query"></textarea>
+        <div class="sb-run"><button class="run">▶ Run</button><button class="check">✓ Check</button><span class="stat">⌘/Ctrl + Enter runs</span></div>
+        <div class="sb-out"><p class="msg">Results appear here.</p></div>
+      </div>`;
+    const list=box.querySelector('.sb-tasklist'),kick=box.querySelector('.kicker'),text=box.querySelector('.sb-text'),hint=box.querySelector('.sb-hint');
+    const ta=box.querySelector('textarea'),out=box.querySelector('.sb-out'),stat=box.querySelector('.stat'),solvedEl=box.querySelector('.sb-solved');
+    ta.value=cfg.starter;
+    cfg.tasks.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.name+' · '+t.title;if(t.hl)b.classList.add('hlt');b.addEventListener('click',()=>pick(i));list.appendChild(b);});
+    function pick(i){ti=i;const t=cfg.tasks[i];
+      [...list.children].forEach((b,j)=>b.classList.toggle('cur',j===i));
+      kick.textContent='Task '+t.name+(t.ordered?' · ordered':'')+(t.dml?' · changes data':'');
+      text.innerHTML=t.prompt;hint.innerHTML='💡 '+t.hint;hint.classList.remove('on');
+      out.innerHTML='<p class="msg">Results appear here.</p>';
+    }
+    pick(0);
+    function show(msg,cls){out.innerHTML='<p class="msg '+(cls||'')+'">'+msg+'</p>';}
+    function run(){
+      if(!engineReady()){show('SQL engine not ready (see chip top right). If it says "failed", reload with internet access.','warn');return null;}
+      const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return null;}
+      try{
+        const r=runSql(db,sql);
+        if(r.any){show(r.rows.length+' row'+(r.rows.length===1?'':'s'));renderTable(out,r.cols,r.rows);}
+        else show('OK — '+r.changes+' row'+(r.changes===1?'':'s')+' changed. Run a SELECT to look, or Check.','ok');
+        return r;
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');return null;}
+    }
+    function check(){
+      if(!engineReady()){show('SQL engine not ready.','warn');return;}
+      const t=cfg.tasks[ti];const sql=ta.value.trim();if(!sql){show('Type a query first.','warn');return;}
+      try{
+        let actual,expected,ordered=!!t.ordered;
+        if(t.dml){
+          const ref=freshDb();ref.exec(t.ref);
+          expected=runSql(ref,t.verify);ref.close();
+          try{actual=runSql(db,t.verify);}catch(e){actual=null;}
+          if(!actual||!sameRows(actual.rows,expected.rows,false)){
+            try{db.exec(sql);}catch(e){show('Error: '+esc(friendly(e.message)),'err');return;}
+            actual=runSql(db,t.verify);
+          }
+        }else{
+          try{actual=runSql(db,sql);}catch(e){if(/constraint/i.test(e.message))actual=runSql(db,sql,true);else throw e;}
+          const ref=freshDb();if(t.setup)ref.exec(t.setup);expected=runSql(ref,t.ref);ref.close();
+          if(!actual.any){show('Your statement returned no result set. This task wants a SELECT.','warn');return;}
+        }
+        const ok=sameRows(actual.rows,expected.rows,ordered);
+        if(ok){
+          solved.add(ti);list.children[ti].classList.add('done');solvedEl.textContent=solved.size;
+          show('✅ Correct — '+expected.rows.length+' row'+(expected.rows.length===1?'':'s')+(t.dml?' as expected after your change.':'.'),'ok');
+          renderTable(out,actual.cols,actual.rows);
+        }else{
+          let why='';
+          if(!ordered&&actual.rows.length!==expected.rows.length)why=' Expected '+expected.rows.length+' rows, got '+actual.rows.length+'.';
+          else if(ordered&&sameRows(actual.rows,expected.rows,false))why=' The rows are right but the order isn\'t. Check ORDER BY / DESC.';
+          else if(actual.cols.length!==expected.cols.length)why=' Expected '+expected.cols.length+' column'+(expected.cols.length===1?'':'s')+', got '+actual.cols.length+'.';
+          show('❌ Not yet.'+why+(t.dml?' (If you ran a statement twice, Reset database and try again.)':'')+' Hint is on the left.','err');
+          renderTable(out,actual.cols,actual.rows);
+        }
+      }catch(e){show('Error: '+esc(friendly(e.message)),'err');}
+    }
+    box.querySelector('.run').addEventListener('click',run);
+    box.querySelector('.check').addEventListener('click',check);
+    ta.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();run();}
+      if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2;}});
+    box.querySelectorAll('.sb-tools button').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.act,t=cfg.tasks[ti];
+      if(a==='hint')hint.classList.toggle('on');
+      else if(a==='answer'){ta.value=(t.setup?t.setup+'\n':'')+t.ref;ta.focus();}
+      else if(a==='schema')box.querySelector('.sb-schema').classList.toggle('on');
+      else if(a==='reset'){resetDb();stat.textContent='database reset';setTimeout(()=>stat.textContent='⌘/Ctrl + Enter runs',1500);}
+    }));
+  });
+
+  go(0);
+})();
+</script>
+
+</body></html>
