@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handle with Care · Student Edition</title>
+<meta name="claude:search" content="Interactive lesson deck for IB DP Computer Science SL and HL on the ethics of machine learning and of emerging technologies (A4.4.1, A4.4.2). Polls, a bias feedback-loop simulation, a de-anonymisation demo, quizzes, a technology tribunal activity and exam practice. Student version.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F6F9; --card:#FFFFFF; --ink:#1B2A3A; --muted:#5B6B7E;
+    --blue:#2B5CAD; --blue-deep:#1E3F76; --blue-wash:#E3EAF6;
+    --amber:#B97A14; --amber-wash:#F7EDD9;
+    --good:#2F7D52; --good-wash:#E1F0E7; --bad:#B54434; --bad-wash:#F6E4E0;
+    --line:#C6D2E0;
+    --display:"Bricolage Grotesque",Verdana,sans-serif;
+    --body:"Atkinson Hyperlegible","Trebuchet MS",sans-serif;
+    --mono:"IBM Plex Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.35vw,20px);overflow:hidden}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.2rem 5.5vw 5.2rem;overflow-y:auto}
+  .slide.active{display:flex}
+  .slide>*{flex-shrink:0}
+  .slide h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.05;text-wrap:balance;margin-bottom:.7rem}
+  .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.1;text-wrap:balance;margin-bottom:1rem}
+  .slide h3{font-family:var(--display);font-weight:700;font-size:1.1em;margin-bottom:.4rem}
+  .slide p{max-width:62ch;line-height:1.5;margin-bottom:.7rem}
+  .lead{font-size:1.15em}
+  .muted{color:var(--muted)}
+  .accent{color:var(--blue)}
+  .sub{font-size:.62em}
+  strong{font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  code{font-size:.92em;background:var(--blue-wash);padding:.05em .35em;border-radius:3px;color:var(--blue-deep)}
+
+  .chrome{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.4rem;pointer-events:none;z-index:40}
+  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-deep);background:var(--blue-wash);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .timechip{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:.3rem .65rem;border-radius:3px}
+  .progress{position:fixed;bottom:0;left:0;right:0;display:flex;height:14px;z-index:40}
+  .progress .seg{flex:1;background:var(--line);margin-right:2px;opacity:.45;transition:opacity .2s;cursor:pointer;border:none;padding:0}
+  .progress .seg.done{background:var(--blue);opacity:.85}
+  .progress .seg.now{background:var(--blue-deep);opacity:1}
+  .navbtns{position:fixed;bottom:1.4rem;right:1.4rem;display:flex;gap:.5rem;z-index:40}
+  .navbtns button,.notesbtn{background:var(--card);border:1.5px solid var(--line);border-radius:6px;width:2.6rem;height:2.6rem;font-size:1.1rem;color:var(--ink)}
+  .navbtns button:hover,.notesbtn:hover{border-color:var(--blue)}
+  .notesbtn{position:fixed;bottom:1.4rem;left:1.4rem;z-index:60;width:auto;padding:0 .8rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+  .notesbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .counter{position:fixed;bottom:1.85rem;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.72rem;color:var(--muted);z-index:40}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .tpanel{position:fixed;inset:auto 0 0 0;max-height:46vh;background:var(--blue-deep);color:#EEF3FB;padding:1.3rem 5.5vw 5rem;overflow-y:auto;z-index:50;display:none;border-top:4px solid var(--amber)}
+  .tpanel.open{display:block}
+  .tpanel h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#F0C878;margin-bottom:.6rem}
+  .tpanel p,.tpanel li{max-width:90ch;line-height:1.5;margin-bottom:.45rem;font-size:.95rem}
+  .tpanel ul{padding-left:1.2rem}
+  .tpanel code{background:rgba(255,255,255,.12);color:#FFF3D6}
+  .tnotes{display:none}
+
+  .grid{display:grid;gap:1rem;margin:.6rem 0 1rem}
+  .grid>*{min-width:0}
+  .cols2{grid-template-columns:1fr 1fr}
+  .cols3{grid-template-columns:repeat(3,1fr)}
+  .cols4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .card h3{color:var(--blue-deep)}
+  .card.amber{border-color:var(--amber);background:var(--amber-wash)}
+  .card.bad{border-color:var(--bad);background:var(--bad-wash)}
+  .card.good{border-color:var(--good);background:var(--good-wash)}
+  .card p:last-child{margin-bottom:0}
+  .kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem;max-width:none!important}
+  .grid.compact{gap:.7rem}
+  .grid.compact .card{padding:.7rem .9rem}
+  .grid.compact .card p{margin-bottom:.3rem;font-size:.92em}
+
+  .reveal{position:relative;cursor:pointer;min-height:2.4rem}
+  .reveal .hidden-content{visibility:hidden}
+  .reveal::after{content:"click to reveal";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:repeating-linear-gradient(45deg,var(--blue-wash),var(--blue-wash) 8px,#EDF1F8 8px,#EDF1F8 16px);border-radius:6px}
+  .reveal.shown .hidden-content{visibility:visible}
+  .reveal.shown::after{display:none}
+  .reveal.teacher-only{padding:.4rem .8rem}
+  .reveal.teacher-only:not(.shown) .hidden-content{display:none}
+  .reveal.teacher-only::after{content:"markscheme"}
+  td.reveal::after{font-size:.6rem}
+
+  .dt-wrap{overflow-x:auto;margin:.5rem 0 1rem}
+  table.dt{border-collapse:collapse;font-family:var(--mono);font-size:.85em;background:var(--card);font-variant-numeric:tabular-nums}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:.4rem .8rem;text-align:left;white-space:nowrap}
+  table.dt th{background:var(--blue-wash);color:var(--blue-deep)}
+  table.dt td.q{background:var(--amber-wash);color:var(--amber);font-weight:600}
+  table.wide{width:100%}table.wide td{white-space:normal}
+
+  .q-item{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .q-item .q-text{font-weight:700;margin-bottom:.6rem}
+  .q-item .q-text code{font-weight:400}
+  .q-opts{display:flex;flex-wrap:wrap;gap:.5rem}
+  .q-opts button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;color:var(--ink);text-align:left}
+  .q-opts button:hover{border-color:var(--blue)}
+  .q-item.answered .q-opts button{pointer-events:none;opacity:.55}
+  .q-opts button.right{background:var(--good-wash);border-color:var(--good);color:var(--good);opacity:1 !important;font-weight:700}
+  .q-opts button.wrong{background:var(--bad-wash);border-color:var(--bad);color:var(--bad);opacity:1 !important}
+  .q-why{display:none;margin-top:.55rem;font-size:.88em;color:var(--muted);border-left:3px solid var(--blue);padding-left:.7rem}
+  .q-item.answered .q-why{display:block}
+  .scorechip{display:inline-block;width:max-content;font-family:var(--mono);font-size:.8rem;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;margin-top:.3rem}
+  .quiz2{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  .quiz2 .q-item{padding:.6rem .8rem;margin-bottom:.5rem}
+  .quiz2 .q-text{font-size:.92em;margin-bottom:.4rem}
+  .quiz2 .q-opts button{padding:.22rem .55rem;font-size:.86em}
+  .quiz2 .q-why{font-size:.85em}
+  .quiz3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 .8rem}
+  .quiz3 .q-item{padding:.6rem .8rem;margin-bottom:.6rem}
+  .quiz3 .q-text{font-size:.92em;margin-bottom:.45rem}
+  .quiz3 .q-opts button{padding:.22rem .55rem;font-size:.86em}
+
+  .countdown{font-family:var(--mono);font-weight:600;font-size:clamp(2.6rem,6vw,4.8rem);color:var(--blue-deep);letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+  .countdown.low{color:var(--bad)}
+  .cd-ctrl{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+  .cd-ctrl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.35rem .8rem;font-weight:700;font-size:.9em}
+  .cd-ctrl button:hover{border-color:var(--blue)}
+  .cd-ctrl button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  .agenda{width:100%;border-collapse:collapse;max-width:56rem}
+  .agenda td{padding:.24rem .8rem;border-bottom:1px solid var(--line)}
+  .agenda .t{font-family:var(--mono);font-size:.8em;color:var(--amber);white-space:nowrap}
+  .agenda .s{font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap}
+  .keyfooter{margin-top:auto;padding-top:1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+  .marks{font-family:var(--mono);font-size:.78em;color:var(--amber);white-space:nowrap}
+  .formula{font-family:var(--mono);background:var(--blue-wash);color:var(--blue-deep);border-radius:5px;padding:.4rem .7rem;display:inline-block}
+  .big-eq{font-family:var(--mono);font-size:clamp(1.6rem,3.4vw,2.6rem);color:var(--blue-deep);margin:.2rem 0 .6rem}
+  .big-eq .m{color:var(--amber);font-weight:600}.big-eq .c{color:var(--good);font-weight:600}
+
+  .plotgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:1.2rem;align-items:start;margin:.3rem 0 .8rem}
+  .plot{width:100%;max-height:56vh;background:var(--card);border:1.5px solid var(--line);border-radius:8px}
+  .plot text{font:13px var(--mono);fill:var(--muted)}
+  .ctrl{display:flex;flex-direction:column;gap:.7rem}
+  .slider label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.82em;margin-bottom:.2rem}
+  .slider input{width:100%;accent-color:var(--blue)}
+  .readout{font-family:var(--mono);font-size:.95em;background:var(--blue-wash);color:var(--blue-deep);border-radius:6px;padding:.6rem .8rem;line-height:1.6}
+  .readout b{font-size:1.15em}
+  .meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:.3rem}
+  .meter i{display:block;height:100%;background:var(--good);transition:width .15s}
+  .presets{display:flex;flex-wrap:wrap;gap:.4rem}
+  .presets button{background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.85em}
+  .presets button:hover{border-color:var(--blue)}
+  .sortrow{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+
+  .mcard .ex{font-family:var(--mono);font-size:.88em;background:var(--blue-wash);color:var(--blue-deep);border-radius:5px;padding:.35rem .6rem;margin:.3rem 0 .5rem!important}
+  .mcard{display:flex;flex-direction:column}
+  .mcard .reveal{margin-top:.3rem}
+  .countdown.sm{font-size:clamp(2rem,3.6vw,2.8rem)}
+  .mcard .reveal p{font-size:.9em;margin-bottom:.3rem}
+  .check{list-style:none;padding:0}
+  .check li{padding:.2rem 0 .2rem 1.6rem;position:relative}
+  .check li::before{content:"☑";position:absolute;left:.1rem;color:var(--good)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .slide.active{animation:fadein .25s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  }
+  @media (max-width:900px){
+    .cols2,.cols3,.cols4,.quiz2,.quiz3,.plotgrid{grid-template-columns:1fr}
+    .slide{padding:3.5rem 5vw 5rem}
+  }
+  .slide h1{margin-bottom:.5rem}
+  .agenda td{padding:.22rem .7rem}
+  .poll{display:flex;flex-direction:column;gap:.5rem;margin:.3rem 0 1rem}
+  .prow{display:flex;justify-content:space-between;align-items:center;gap:1rem;background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.55rem .9rem}
+  .prow p{margin:0!important}
+  .pbtns{display:flex;gap:.4rem;flex-shrink:0}
+  .pbtns button{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:.3rem .7rem;font-size:.88em;color:var(--ink)}
+  .pbtns button:hover{border-color:var(--blue)}
+  .pbtns button b{font-family:var(--mono);color:var(--blue-deep);margin-left:.3rem}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin:.4rem 0 1rem}
+  .step{background:var(--blue-wash);border:1.5px solid var(--line);border-radius:8px;padding:.6rem .7rem;font-weight:700;color:var(--blue-deep)}
+  .step b{display:inline-block;font-family:var(--mono);background:var(--blue-deep);color:#fff;border-radius:999px;width:1.5rem;height:1.5rem;text-align:center;line-height:1.5rem;margin-right:.4rem;font-size:.8em}
+  .step small{display:block;font-weight:400;color:var(--muted);font-size:.82em;margin-top:.2rem}
+  .step.v{background:var(--amber-wash);border-color:var(--amber);color:var(--amber)}.step.v b{background:var(--amber)}
+  .nine .card{display:flex;flex-direction:column}
+  .nine .card h3{font-size:1em;margin-bottom:.2rem}
+  .nine .reveal{min-height:2rem;margin-top:auto}
+  .nine .reveal p{font-size:.85em!important}
+  .tension{display:flex;flex-direction:column;gap:.9rem;margin:.5rem 0 1.2rem;max-width:60rem}
+  .trow{display:grid;grid-template-columns:12rem 1fr 12rem;gap:1rem;align-items:center}
+  .trow span{font-weight:700}.trow .tr{text-align:right}
+  .trow small{display:block;font-weight:400;color:var(--muted);font-size:.8em}
+  .trow input{width:100%;accent-color:var(--amber);height:1.4rem}
+  .plotgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:1.2rem;align-items:start;margin:.3rem 0 .8rem}
+  .loopsim{display:flex;flex-direction:column;gap:.55rem;margin:.6rem 0 .8rem}
+  .lrow{display:grid;grid-template-columns:9rem 1fr;align-items:center;gap:.6rem;font-size:.9em}
+  .bar{display:flex;height:1.9rem;border-radius:5px;overflow:hidden;border:1.5px solid var(--line)}
+  .bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--mono);font-size:.75em;color:#fff;white-space:nowrap;overflow:hidden;transition:width .5s ease}
+  .bar i.n{background:var(--blue-deep)}.bar i.s{background:var(--amber)}
+  .cycle{display:flex;flex-direction:column;align-items:center;gap:.15rem}
+  .cnode{width:100%;text-align:center;background:var(--bad-wash);border:1.5px solid var(--bad);border-radius:8px;padding:.45rem;font-weight:700;color:var(--bad)}
+  .cnode small{display:block;font-weight:400;color:var(--muted);font-size:.8em}
+  .carr{font-family:var(--mono);font-size:.8em;color:var(--muted)}.carr.back{color:var(--bad);font-weight:600}
+  table.twoside td{vertical-align:top;font-family:var(--body);font-size:.95em}
+  table.twoside td:first-child{white-space:nowrap}
+  table.twoside td.reveal{min-width:16rem}
+  table.deanon td,table.deanon th{padding:.3rem .6rem}
+  table.deanon tr.out td{opacity:.22}
+  table.deanon tr.hit td{background:var(--bad-wash);color:var(--bad);font-weight:600}
+  .clues{display:flex;flex-direction:column;gap:.45rem}
+  .clues button{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:.45rem .8rem;color:var(--ink)}
+  .clues button:hover{border-color:var(--blue)}
+  .clues button.on{background:var(--amber-wash);border-color:var(--amber);font-weight:700}
+  .clues button.ghost{width:max-content;font-size:.85em;color:var(--muted)}
+  .race2{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.2rem 0 1rem}
+  .rrow{display:grid;grid-template-columns:9rem 1fr;align-items:center;gap:.6rem;margin:.3rem 0}
+  .rrow .lab{font-weight:700;font-size:.9em}
+  .track{height:1.1rem;background:var(--paper);border-radius:999px;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:999px;width:0}
+  .track i.tech{background:var(--blue)}.track i.law{background:var(--amber)}
+  .slide.active .track i.tech{animation:grow 2.4s ease-out forwards;--w:92%}
+  .slide.active .track i.law{animation:grow 2.4s ease-out forwards;--w:48%}
+  @keyframes grow{to{width:var(--w)}}
+  .tech4 p{font-size:.88em!important}
+  .tech4 .plus{color:var(--good)}.tech4 .minus{color:var(--bad)}
+  .tags{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:auto}
+  .tags span{font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;border:1px solid var(--line);border-radius:999px;padding:.05rem .45rem;color:var(--blue-deep);background:var(--blue-wash)}
+  .tech4{display:flex;flex-direction:column}
+  ul.ms{padding-left:1.2rem;font-size:.92em}ul.ms li{margin-bottom:.2rem}
+  @media (max-width:900px){.steps{grid-template-columns:1fr 1fr}.trow{grid-template-columns:1fr}.plotgrid{grid-template-columns:1fr}.prow{flex-direction:column;align-items:flex-start}}
+</style></head><body>
+<div class="chrome">
+  <span class="eyebrow" id="eyebrow">A4.4 SL+HL</span>
+  <span class="timechip" id="timechip">120 min</span>
+</div>
+
+<div class="counter" id="counter">1 / 16</div>
+<div class="navbtns">
+  <button id="prevbtn" title="Previous (←)">←</button>
+  <button id="nextbtn" title="Next (→)">→</button>
+</div>
+<div class="progress" id="progress"></div>
+
+
+<div class="deck" id="deck">
+<!-- 1 · Title -->
+<section class="slide" data-section="Welcome" data-time="120 min">
+  <p class="kicker">IB DP Computer Science · A4.4 Ethical considerations · SL and HL · Thu 17 Dec</p>
+  <h1>Handle with care<br><span class="accent sub">A4.4.1 Ethics of machine learning · A4.4.2 Technology in daily life</span></h1>
+  <p class="lead">Nine ethical issues, one feedback loop that makes bias worse, and four technologies to put on trial. Today's command term is <strong>discuss</strong>: both sides, then a verdict.</p>
+  <table class="agenda">
+    <tr><td class="t">0–7</td><td>Would you let an AI decide?</td><td class="s">hook</td><td class="t">60–65</td><td>Break</td><td class="s"></td></tr>
+    <tr><td class="t">7–12</td><td>What "discuss" means</td><td class="s">exam skill</td><td class="t">65–72</td><td>Who is it? De-anonymisation</td><td class="s">A4.4.1</td></tr>
+    <tr><td class="t">12–27</td><td>The nine ethical issues</td><td class="s">A4.4.1</td><td class="t">72–77</td><td>Why the rules must keep changing</td><td class="s">A4.4.2</td></tr>
+    <tr><td class="t">27–35</td><td>Name the issue</td><td class="s">quiz</td><td class="t">77–85</td><td>Four emerging technologies</td><td class="s">A4.4.2</td></tr>
+    <tr><td class="t">35–40</td><td>When issues collide</td><td class="s">A4.4.1</td><td class="t">85–105</td><td>The technology tribunal</td><td class="s">groups</td></tr>
+    <tr><td class="t">40–52</td><td>The bias feedback loop</td><td class="s">simulation</td><td class="t">105–110</td><td>Quick check</td><td class="s">quiz</td></tr>
+    <tr><td class="t">52–60</td><td>ML in online communication</td><td class="s">A4.4.1</td><td class="t">110–120</td><td>Exam practice + homework</td><td class="s">wrap</td></tr>
+  </table>
+  <p class="keyfooter">← → navigate · F fullscreen</p>
+</section>
+
+<!-- 2 · Hook -->
+<section class="slide" data-section="Hook" data-time="7 min · 0–7">
+  <h2>Would you let an AI decide? 🤖⚖️</h2>
+  <p class="lead">Vote with your hand for each one. I'll count.</p>
+  <div class="poll">
+    <div class="prow"><p><strong>1.</strong> Whether your bank gives you a student loan.</p><div class="pbtns"><button>Yes <b>0</b></button><button>Only with a human check <b>0</b></button><button>No <b>0</b></button></div></div>
+    <div class="prow"><p><strong>2.</strong> Your final IB Computer Science grade.</p><div class="pbtns"><button>Yes <b>0</b></button><button>Only with a human check <b>0</b></button><button>No <b>0</b></button></div></div>
+    <div class="prow"><p><strong>3.</strong> Whether a mole on your arm is skin cancer.</p><div class="pbtns"><button>Yes <b>0</b></button><button>Only with a human check <b>0</b></button><button>No <b>0</b></button></div></div>
+    <div class="prow"><p><strong>4.</strong> Which posts appear in your social media feed.</p><div class="pbtns"><button>Yes <b>0</b></button><button>Only with a human check <b>0</b></button><button>No <b>0</b></button></div></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><p><strong>You already accept #4 every day, often without noticing.</strong> And why did your answers change between questions? Probably because of <em>who is harmed if it goes wrong</em>, <em>whether you could challenge it</em>, and <em>whether you agreed to it</em>. Those are ethical issues, and today we name them.</p></div></div>
+</section>
+
+<!-- 3 · Discuss -->
+<section class="slide" data-section="Exam skill" data-time="5 min · 7–12">
+  <p class="kicker">Command term for both A4.4.1 and A4.4.2 · Discuss</p>
+  <h2>"Discuss" means a balanced argument, not a list</h2>
+  <div class="grid cols2">
+    <div class="card bad"><p class="kicker">Weak answer</p><p><em>"Facial recognition in schools raises issues of privacy, bias, consent, security and transparency."</em></p><div class="reveal"><div class="hidden-content"><p>Five ethical terms, no explanation, no benefit, no verdict. InThinking: "Simply listing ethical terms will not reach the top marks."</p></div></div></div>
+    <div class="card good"><p class="kicker">Strong answer</p><p><em>"Facial recognition could speed up registration and keep strangers out. However, students' faces are collected without real consent, and the system may misidentify some groups more often. On balance it is only justified if…"</em></p><div class="reveal"><div class="hidden-content"><p>A benefit, two explained risks, who is affected, and a <strong>supported view</strong>.</p></div></div></div>
+  </div>
+  <div class="steps">
+    <div class="step"><b>1</b>Benefit<small>what it does well, for whom</small></div>
+    <div class="step"><b>2</b>Issue<small>name it: privacy, bias…</small></div>
+    <div class="step"><b>3</b>Why it matters<small>who is harmed and how</small></div>
+    <div class="step"><b>4</b>Other side<small>"However…"</small></div>
+    <div class="step v"><b>5</b>Verdict<small>"On balance… because…"</small></div>
+  </div>
+</section>
+
+<!-- 4 · Nine issues -->
+<section class="slide" data-section="A4.4.1 Nine issues" data-time="15 min · 12–27">
+  <p class="kicker">A4.4.1 · Discuss the ethical implications of machine learning in real-world scenarios</p>
+  <h2>The nine ethical issues the syllabus names</h2>
+  <div class="grid cols3 compact nine">
+    <div class="card"><h3>⚖️ Accountability</h3><p>Who is responsible when an ML system causes harm: developer, company or user?</p><div class="reveal"><div class="hidden-content"><p class="muted">A self-driving car causes a fatal crash. There is no agreed answer on who is at fault.</p></div></div></div>
+    <div class="card"><h3>🟰 Algorithmic fairness</h3><p>Outcomes should be equitable across groups. Hard, because "fair" has competing definitions.</p><div class="reveal"><div class="hidden-content"><p class="muted">A reoffending-risk model must not score one ethnic group more harshly for the same behaviour.</p></div></div></div>
+    <div class="card"><h3>📉 Bias</h3><p>Systematically unfair results, usually learned from data that reflects an unequal world.</p><div class="reveal"><div class="hidden-content"><p class="muted">A recruiting tool marked down CVs that mentioned "women's": past hires were mostly men.</p></div></div></div>
+    <div class="card"><h3>✍️ Consent</h3><p>Did people genuinely agree to their data training a model? Clicking "accept" is not understanding.</p><div class="reveal"><div class="hidden-content"><p class="muted">A photo posted years ago trains a commercial face-recognition system its subject never heard of.</p></div></div></div>
+    <div class="card"><h3>🌍 Environmental impact</h3><p>Training and running large models uses huge amounts of electricity, with a carbon cost.</p><div class="reveal"><div class="hidden-content"><p class="muted">Training one large model can emit as much CO₂ as several cars over their whole lifetimes.</p></div></div></div>
+    <div class="card"><h3>🔒 Privacy</h3><p>ML finds patterns that reveal what people never meant to share.</p><div class="reveal"><div class="hidden-content"><p class="muted">A model infers someone's health condition or beliefs from their purchases or the posts they like.</p></div></div></div>
+    <div class="card"><h3>🛡️ Security</h3><p>Models can be attacked or tricked: "adversarial" inputs too subtle for people to notice.</p><div class="reveal"><div class="hidden-content"><p class="muted">A few stickers on a stop sign make a self-driving car read it as a speed-limit sign.</p></div></div></div>
+    <div class="card"><h3>🏙️ Societal impact</h3><p>Broad effects on society: jobs lost to automation, inequality, how people find information.</p><div class="reveal"><div class="hidden-content"><p class="muted">Automation replaces roles across customer service or transport, a whole category of work at once.</p></div></div></div>
+    <div class="card"><h3>🔍 Transparency</h3><p>Can the decision be explained? Accurate models are often "black boxes."</p><div class="reveal"><div class="hidden-content"><p class="muted">Refused a loan by a deep-learning model, you can't learn why, so you can't appeal.</p></div></div></div>
+  </div>
+</section>
+
+<!-- 5 · Name the issue -->
+<section class="slide" data-section="A4.4.1 Check" data-time="quiz · 8 min · 27–35">
+  <h2>🎯 Name the issue</h2>
+  <div class="quiz2" id="q1">
+    <div class="q-item"><p class="q-text">1. A delivery robot hits a cyclist. The manufacturer blames the software supplier; the supplier blames the city's road data.</p><div class="q-opts"><button>Security</button><button data-ok="1">Accountability</button><button>Transparency</button></div><p class="q-why">The question is who is responsible for the harm.</p></div>
+    <div class="q-item"><p class="q-text">2. A fitness app sells users' heart-rate data to insurers. Users ticked "I agree" on a 40-page policy.</p><div class="q-opts"><button data-ok="1">Consent</button><button>Environmental impact</button><button>Accountability</button></div><p class="q-why">Ticking a box is not informed consent. (Privacy is also involved.)</p></div>
+    <div class="q-item"><p class="q-text">3. A loan model rejects you. The bank says even its own staff can't explain why.</p><div class="q-opts"><button>Bias</button><button>Security</button><button data-ok="1">Transparency</button></div><p class="q-why">A black box: no explanation, so no appeal.</p></div>
+    <div class="q-item"><p class="q-text">4. A voice assistant understands some accents much worse than others, because its training audio came mostly from one region.</p><div class="q-opts"><button data-ok="1">Bias</button><button>Consent</button><button>Societal impact</button></div><p class="q-why">Unrepresentative training data → systematically worse results for some groups.</p></div>
+    <div class="q-item"><p class="q-text">5. Researchers add invisible noise to a photo of a panda; the classifier now says "gibbon" with 99% confidence.</p><div class="q-opts"><button>Privacy</button><button data-ok="1">Security</button><button>Fairness</button></div><p class="q-why">An adversarial input: the model has been deliberately tricked.</p></div>
+    <div class="q-item"><p class="q-text">6. A company's new AI model needs a data centre that uses as much electricity as a small town.</p><div class="q-opts"><button>Societal impact</button><button data-ok="1">Environmental impact</button><button>Security</button></div><p class="q-why">Energy use and carbon cost.</p></div>
+    <div class="q-item"><p class="q-text">7. A shop's model works out that a customer is pregnant from her shopping, before she has told anyone.</p><div class="q-opts"><button>Accountability</button><button data-ok="1">Privacy</button><button>Security</button></div><p class="q-why">The model revealed something the person never chose to share.</p></div>
+    <div class="q-item"><p class="q-text">8. Self-checkouts and chatbots mean a supermarket chain needs 3,000 fewer staff.</p><div class="q-opts"><button data-ok="1">Societal impact</button><button>Bias</button><button>Consent</button></div><p class="q-why">Job displacement is a societal effect.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="q1">0</span> / 8</p>
+</section>
+
+<!-- 6 · Tensions -->
+<section class="slide" data-section="A4.4.1 Tensions" data-time="5 min · 35–40">
+  <h2>When issues collide: there's rarely one right answer</h2>
+  <p>InThinking: "These issues often pull against each other." Where do <strong>you</strong> stand? Move the slider for each.</p>
+  <div class="tension">
+    <div class="trow"><span class="tl">More data<small>better predictions</small></span><input type="range" min="0" max="100" value="50" aria-label="More data versus privacy"><span class="tr">More privacy<small>less collected</small></span></div>
+    <div class="trow"><span class="tl">More accurate<small>complex black box</small></span><input type="range" min="0" max="100" value="50" aria-label="Accuracy versus transparency"><span class="tr">More transparent<small>simpler, explainable</small></span></div>
+    <div class="trow"><span class="tl">Stronger moderation<small>blocks more abuse</small></span><input type="range" min="0" max="100" value="50" aria-label="Moderation versus free speech"><span class="tr">More free speech<small>fewer wrong removals</small></span></div>
+  </div>
+  <div class="card amber reveal"><div class="hidden-content"><p><strong>Your answer depends on the scenario.</strong> For a cancer screen you might trade transparency for accuracy; for a loan you might not, because the person needs to be able to appeal. That "it depends, because…" is exactly what <em>discuss</em> rewards.</p></div></div>
+</section>
+
+<!-- 7 · Feedback loop -->
+<section class="slide" data-section="A4.4.1 Biased data" data-time="simulation · 12 min · 40–52">
+  <h2>Garbage in, garbage out… and then worse 🔁</h2>
+  <div class="plotgrid">
+    <div class="card">
+      <p style="margin-bottom:.4rem"><strong>Two neighbourhoods, North and South. The true crime rate is identical.</strong> But in the past, North was policed more, so it has more recorded arrests. A model learns from those arrests and decides where to send patrols.</p>
+      <div class="loopsim">
+        <div class="lrow"><span>Recorded arrests</span><div class="bar"><i class="n" id="lsA"></i><i class="s" id="lsA2"></i></div></div>
+        <div class="lrow"><span>Patrols sent</span><div class="bar"><i class="n" id="lsP"></i><i class="s" id="lsP2"></i></div></div>
+        <div class="lrow"><span>Actual crime</span><div class="bar"><i class="n" style="width:50%">North 50%</i><i class="s" style="width:50%">South 50%</i></div></div>
+      </div>
+      <div class="cd-ctrl"><button class="primary" id="lsGo">Run one more year</button><button id="lsReset">Reset</button><span class="mono muted" id="lsYear" style="align-self:center">Year 0</span></div>
+    </div>
+    <div>
+      <div class="cycle">
+        <div class="cnode">Biased data<small>more arrests in North</small></div><div class="carr">↓ trains</div>
+        <div class="cnode">Biased model<small>"North is the hotspot"</small></div><div class="carr">↓ sends patrols</div>
+        <div class="cnode">More policing in North<small>more arrests found there</small></div><div class="carr back">↺ new data "confirms" the model</div>
+      </div>
+      <div class="card amber reveal" style="margin-top:.6rem"><div class="hidden-content"><p><strong>The bias isn't just repeated, it's amplified.</strong> Nobody wrote an unfair algorithm. The unfairness came from the data, and the model's own predictions fed it back in.</p></div></div>
+    </div>
+  </div>
+  <div class="card"><p><strong>How could you break the loop?</strong> Think, pair, share.</p><div class="reveal"><div class="hidden-content"><p>Audit the training data for historical bias · use data not caused by the model's own decisions (e.g. reports from residents) · keep some patrols random · have humans review the model's effect on each area regularly.</p></div></div></div>
+</section>
+
+<!-- 8 · Online communication -->
+<section class="slide" data-section="A4.4.1 Online communication" data-time="8 min · 52–60">
+  <h2>ML in online communication: built to maximise one thing</h2>
+  <p>Feeds are trained to maximise <strong>engagement</strong>: time on the platform. That one goal has side effects. For each, the same ML can help <em>and</em> harm.</p>
+  <div class="dt-wrap"><table class="dt wide twoside">
+    <tr><th>Issue</th><th>How ML harms</th><th>How ML helps</th></tr>
+    <tr><td><strong>Misinformation</strong></td><td>Shocking, false content holds attention, so it gets promoted; filter bubbles hide other views and deepen polarisation.</td><td class="reveal"><div class="hidden-content">Classifiers flag known false claims and add fact-check labels at a scale humans can't.</div></td></tr>
+    <tr><td><strong>Bias</strong></td><td>The ranking gives some voices, topics or groups far more reach. Small bias × millions of users = big effect.</td><td class="reveal"><div class="hidden-content">Ranking can be audited and adjusted to give under-heard voices fair reach.</div></td></tr>
+    <tr><td><strong>Online harassment</strong></td><td>Misses sarcasm, context and cultural nuance: misses real abuse, removes legitimate speech.</td><td class="reveal"><div class="hidden-content">Detects and blocks abusive messages at a scale no human moderation team could match.</div></td></tr>
+    <tr><td><strong>Anonymity</strong></td><td>Can be turned on someone who relies on anonymity for safety (a whistleblower, a victim).</td><td class="reveal"><div class="hidden-content">Can help identify a persistent anonymous harasser.</div></td></tr>
+    <tr><td><strong>Privacy</strong></td><td>Combines "anonymous" data points to re-identify people: de-anonymisation.</td><td class="reveal"><div class="hidden-content">Hard to argue a benefit here. That's a useful discussion point too.</div></td></tr>
+  </table></div>
+</section>
+
+<!-- 9 · Break -->
+<section class="slide" data-section="Break" data-time="5 min · 60–65">
+  <h2>☕ Break: back in 5 minutes</h2>
+  <div style="text-align:center;margin-top:2rem">
+    <div class="countdown" data-secs="300">05:00</div>
+    <div class="cd-ctrl" style="justify-content:center"><button data-cd="start" class="primary">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button></div>
+  </div>
+  <div class="card" style="max-width:40rem;margin:2rem auto 0"><p><strong>Think about while you're away:</strong> how many apps on your phone know your birthday, your location and your gender? You'll need that in 5 minutes.</p></div>
+</section>
+
+<!-- 10 · De-anonymisation -->
+<section class="slide" data-section="A4.4.1 Privacy" data-time="7 min · 65–72">
+  <h2>Who is it? Re-identifying an "anonymous" record 🕵️</h2>
+  <p>A health app published this dataset for research. <strong>No names.</strong> You know three harmless facts about a classmate, Maria. Click each fact.</p>
+  <div class="grid cols2" style="grid-template-columns:1.5fr 1fr">
+    <div class="dt-wrap" style="margin:0"><table class="dt deanon" id="deanon">
+      <tr><th>ID</th><th>Postcode</th><th>Born</th><th>Gender</th><th>Recorded condition</th></tr>
+    </table></div>
+    <div>
+      <div class="clues">
+        <button data-clue="0">🏠 Maria lives in postcode 11524</button>
+        <button data-clue="1">🎂 Maria was born in March 2009</button>
+        <button data-clue="2">👤 Maria is female</button>
+        <button data-clue="r" class="ghost">Reset</button>
+      </div>
+      <p class="mono" id="deLeft" style="margin-top:.6rem">12 possible records</p>
+      <div class="card amber reveal"><div class="hidden-content"><p><strong>Each fact was harmless alone.</strong> Together they pick out one person and expose her health record. A study (Sweeney, 2000) found that postcode + full birth date + gender alone identify about 87% of people in the US. ML makes this kind of linking fast and automatic.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Guidelines -->
+<section class="slide" data-section="A4.4.2 Guidelines" data-time="5 min · 72–77">
+  <p class="kicker">A4.4.2 · Discuss ethical aspects of the increasing integration of computer technologies into daily life</p>
+  <h2>Why the rules have to keep changing</h2>
+  <div class="race2">
+    <div class="rrow"><span class="lab">Technology</span><div class="track"><i class="tech"></i></div></div>
+    <div class="rrow"><span class="lab">Laws and norms</span><div class="track"><i class="law"></i></div></div>
+    <p class="muted" style="margin-top:.3rem">The gap between the two is where harm happens before anyone has written a rule.</p>
+  </div>
+  <div class="grid cols3 compact">
+    <div class="card"><h3>Tech moves faster</h3><p>Rules written for the internet of the 2000s did not anticipate the AI of the 2020s.</p></div>
+    <div class="card"><h3>New capabilities, new gaps</h3><p>Each technology creates situations nobody had considered, so old guidelines leave gaps.</p></div>
+    <div class="card good"><h3>Be proactive</h3><p>Think through effects on <strong>rights, privacy and equity</strong> <em>before</em> a technology is everywhere, so society shapes it instead of reacting to harm.</p></div>
+  </div>
+  <div class="card amber"><p><strong>The other side:</strong> rules that come too early or are too strict can block useful innovation. The aim is not to stop progress but to keep the rules in step with what the technology can do.</p></div>
+</section>
+
+<!-- 12 · Four techs -->
+<section class="slide" data-section="A4.4.2 Emerging tech" data-time="8 min · 77–85">
+  <h2>Four emerging technologies: benefit and risk at the same time</h2>
+  <div class="grid cols4 compact">
+    <div class="card tech4"><p class="kicker">Pervasive AI</p><p>AI in almost everything: homes, cars, workplaces, streets.</p><p class="plus">＋ Efficient city systems (traffic, energy); personalised services and learning.</p><p class="minus">− Mass surveillance; job displacement; uneven access widens rich–poor gap.</p><div class="tags"><span>society</span><span>rights</span><span>privacy</span><span>equity</span></div></div>
+    <div class="card tech4"><p class="kicker">Augmented reality</p><p>Information overlaid on the real world through a phone or glasses.</p><p class="plus">＋ A surgeon sees vital signs mid-operation; navigation; history reconstructed where it stood.</p><p class="minus">− Glasses that record everyone without consent; a digital divide for those who can't afford it.</p><div class="tags"><span>rights</span><span>privacy</span><span>equity</span></div></div>
+    <div class="card tech4"><p class="kicker">Virtual reality</p><p>A fully immersive world that shuts out the real one.</p><p class="plus">＋ Safe training for danger; therapy for phobias; presence across distance.</p><p class="minus">− Social isolation; tracking of gaze and emotional responses; costly equipment.</p><div class="tags"><span>society</span><span>privacy</span><span>equity</span></div></div>
+    <div class="card tech4"><p class="kicker">Quantum computing</p><p>Solves certain problems far faster than ordinary computers.</p><p class="plus">＋ Simulating molecules for new medicines and materials; stronger AI.</p><p class="minus">− Could break today's encryption (banks, messages); power concentrated in a few governments and companies.</p><div class="tags"><span>security</span><span>equity</span></div></div>
+  </div>
+  <div class="card amber"><p><strong>The four impact areas:</strong> <b>society</b> (jobs, isolation, digital divide) · <b>individual rights</b> (not being recorded or monitored without consent) · <b>privacy</b> (control of your data) · <b>equity</b> (is access shared fairly?)</p></div>
+</section>
+
+<!-- 13 · Tribunal -->
+<section class="slide" data-section="Technology tribunal" data-time="activity · 20 min · 85–105">
+  <h2>⚖️ The technology tribunal</h2>
+  <div class="sortrow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
+    <p style="margin:0">Groups of 3. Each group puts one technology on trial. <strong>12 minutes</strong> to prepare a <strong>2-minute</strong> case for the court, then the class votes on your conditions.</p>
+    <div style="text-align:right;flex-shrink:0"><div class="countdown sm" data-secs="720">12:00</div><div class="cd-ctrl" style="justify-content:flex-end"><button data-cd="start" class="primary">Start</button><button data-cd="pause">Pause</button><button data-cd="reset">Reset</button><button data-cd="+60">+1</button></div></div>
+  </div>
+  <div class="grid cols4 compact">
+    <div class="card"><p class="kicker">Group 1</p><h3>Pervasive AI</h3><p>Your city wants AI cameras and sensors on every street to run traffic and "public safety."</p></div>
+    <div class="card"><p class="kicker">Group 2</p><h3>Augmented reality</h3><p>Your school wants every student to wear AR glasses in lessons.</p></div>
+    <div class="card"><p class="kicker">Group 3</p><h3>Virtual reality</h3><p>A company offers free VR headsets to elderly people living alone, for company and exercise.</p></div>
+    <div class="card"><p class="kicker">Group 4</p><h3>Quantum computing</h3><p>One government announces it has built the first quantum computer that can break current encryption.</p></div>
+  </div>
+  <div class="card amber"><h3>Your case must include</h3><p>1. <strong>The strongest benefit</strong>, and who gets it · 2. <strong>Two risks</strong>, each tied to an impact area (society, rights, privacy, equity) and an ethical issue from today · 3. <strong>One guideline</strong> you would write · 4. <strong>Verdict:</strong> allowed / allowed with conditions / not allowed, and why</p></div>
+</section>
+
+<!-- 14 · Quick check -->
+<section class="slide" data-section="A4.4 Check" data-time="quiz · 5 min · 105–110">
+  <h2>🎯 Quick check</h2>
+  <div class="quiz2" id="q2">
+    <div class="q-item"><p class="q-text">1. Bias in an ML model usually comes from…</p><div class="q-opts"><button>a programmer who wanted it to be unfair</button><button data-ok="1">training data that reflects an unequal world</button><button>slow hardware</button></div><p class="q-why">Garbage in, garbage out.</p></div>
+    <div class="q-item"><p class="q-text">2. Why does a biased predictive-policing model tend to get <em>more</em> biased?</p><div class="q-opts"><button data-ok="1">its predictions create new data that seems to confirm it</button><button>police stop using it</button><button>crime moves to other areas</button></div><p class="q-why">The feedback loop: predictions → more patrols → more recorded arrests → retraining.</p></div>
+    <div class="q-item"><p class="q-text">3. A filter bubble is…</p><div class="q-opts"><button>a security attack on a feed</button><button data-ok="1">mainly being shown content that reinforces your existing views</button><button>a privacy setting</button></div><p class="q-why">It hides other viewpoints and can deepen polarisation.</p></div>
+    <div class="q-item"><p class="q-text">4. The biggest ethical risk of large-scale quantum computing is…</p><div class="q-opts"><button>social isolation</button><button data-ok="1">breaking current encryption</button><button>recording people in public</button></div><p class="q-why">A security risk to bank accounts and private messages. Isolation is VR; recording is AR.</p></div>
+    <div class="q-item"><p class="q-text">5. A surgeon sees a patient's vital signs overlaid on the patient during an operation. This is…</p><div class="q-opts"><button>virtual reality</button><button data-ok="1">augmented reality</button><button>pervasive AI</button></div><p class="q-why">AR adds information to the real world; VR replaces it.</p></div>
+    <div class="q-item"><p class="q-text">6. Which answer would score best on a "discuss" question?</p><div class="q-opts"><button>a list of every ethical term that applies</button><button>a strong argument for one side only</button><button data-ok="1">benefits and risks weighed, then a supported view</button></div><p class="q-why">Balanced account + supported verdict.</p></div>
+  </div>
+  <p class="scorechip">Score: <span data-scorefor="q2">0</span> / 6</p>
+</section>
+
+<!-- 15 · Exam practice -->
+<section class="slide" data-section="Exam practice" data-time="on paper · 8 min · 110–118">
+  <h2>Exam practice, on paper, 7 minutes</h2>
+  <div class="q-item"><p class="q-text">A school plans to use a machine learning system that monitors students' activity on school laptops and flags students it predicts are at risk of falling behind. Discuss the ethical implications of this plan. <span class="marks">[6]</span></p>
+  </div>
+  <div class="card" style="margin-top:.5rem"><p><strong>Use the five steps:</strong> benefit → issue → why it matters → "however" → "on balance… because…"</p></div>
+</section>
+
+<!-- 16 · Wrap -->
+<section class="slide" data-section="Wrap · homework" data-time="2 min · 118–120">
+  <h2>Wrap-up and homework</h2>
+  <div class="grid cols2">
+    <div class="card amber"><h3>You can now…</h3><ul class="check">
+      <li>Name and explain the nine ethical issues of ML</li>
+      <li>Explain how biased data creates a feedback loop</li>
+      <li>Discuss ML in online communication: both sides</li>
+      <li>Explain why ethical guidelines must be reassessed</li>
+      <li>Weigh benefits and risks of pervasive AI, AR, VR and quantum computing</li>
+      <li>Write a "discuss" answer with a supported verdict</li>
+    </ul></div>
+    <div>
+      <div class="card"><p class="kicker">Homework · due date on Classroom</p><h3>InThinking A4.4.1 and A4.4.2</h3><p>1. Read both eBook pages.<br>2. Do both knowledge-check quizzes.<br>3. Complete the A4.4.1 / A4.4.2 worksheet, on paper. Every "discuss" answer needs both sides and a verdict.</p></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const eyebrow=document.getElementById('eyebrow');
+  const timechip=document.getElementById('timechip');
+  const tpanel=document.getElementById('tpanel');
+  const tbody=document.getElementById('tpanel-body');
+  let cur=0;
+
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='seg';b.title=(s.dataset.section||'')+', slide '+(i+1);
+    b.addEventListener('click',()=>go(i));
+    progress.appendChild(b);
+  });
+  const segs=[...progress.children];
+
+  function go(n){
+    if(n<0||n>=slides.length)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    slides[cur].scrollTop=0;
+    counter.textContent=(cur+1)+' / '+slides.length;
+    eyebrow.textContent='SL+HL · '+(slides[cur].dataset.section||'');
+    timechip.textContent=slides[cur].dataset.time||'';
+    segs.forEach((s,i)=>{s.classList.toggle('done',i<cur);s.classList.toggle('now',i===cur);});
+    const notes=slides[cur].querySelector('.tnotes');
+    if(tbody)tbody.innerHTML=notes?notes.innerHTML:'<p>No notes for this slide.</p>';
+  }
+
+  document.getElementById('prevbtn').addEventListener('click',()=>go(cur-1));
+  document.getElementById('nextbtn').addEventListener('click',()=>go(cur+1));
+  const notesbtn=document.getElementById('notesbtn');
+  function toggleNotes(){if(!tpanel)return;tpanel.classList.toggle('open');notesbtn.classList.toggle('on',tpanel.classList.contains('open'));}
+  if(notesbtn)notesbtn.addEventListener('click',toggleNotes);
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '&&!e.target.closest('button')){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='t'||e.key==='T'){toggleNotes();}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  document.querySelectorAll('.reveal').forEach(r=>{
+    r.addEventListener('click',()=>r.classList.add('shown'));
+    r.setAttribute('tabindex','0');
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')r.classList.add('shown');});
+  });
+
+  const scores={};
+  ['q1','q2'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(!box)return;
+    scores[id]=0;
+    box.querySelectorAll('.q-item').forEach(item=>{
+      item.querySelectorAll('.q-opts button').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(item.classList.contains('answered'))return;
+          item.classList.add('answered');
+          if(btn.dataset.ok){btn.classList.add('right');scores[id]++;}
+          else{btn.classList.add('wrong');const r=item.querySelector('[data-ok]');if(r)r.classList.add('right');}
+          const chip=document.querySelector('[data-scorefor="'+id+'"]');
+          if(chip)chip.textContent=scores[id];
+        });
+      });
+    });
+  });
+
+  function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.3);});}catch(e){}}
+  document.querySelectorAll('.countdown').forEach(cd=>{
+    const total=+cd.dataset.secs;let left=total,timer=null,end=0;
+    const render=()=>{cd.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');cd.classList.toggle('low',left<=60);};
+    const stop=()=>{clearInterval(timer);timer=null;};
+    cd.parentElement.querySelectorAll('[data-cd]').forEach(b=>b.addEventListener('click',()=>{
+      const a=b.dataset.cd;
+      if(a==='start'){if(!timer&&left>0){end=Date.now()+left*1000;timer=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));render();if(!left){stop();beep();}},250);}}
+      else if(a==='pause')stop();
+      else if(a==='reset'){stop();left=total;render();}
+      else{left=Math.max(0,left+ +a);end+=+a*1000;render();}
+    }));
+    render();
+  });
+
+  document.querySelectorAll('.pbtns button').forEach(b=>b.addEventListener('click',()=>{const n=b.querySelector('b');n.textContent=+n.textContent+1;}));
+
+  const ls=document.getElementById('lsGo');
+  if(ls){
+    let a=.6,yr=0;const $=i=>document.getElementById(i);
+    const pct=x=>Math.round(x*100)+'%';
+    const patrol=x=>x*x/(x*x+(1-x)*(1-x));
+    function render(){
+      const p=patrol(a);
+      $('lsA').style.width=pct(a);$('lsA').textContent='North '+pct(a);
+      $('lsA2').style.width=pct(1-a);$('lsA2').textContent='South '+pct(1-a);
+      $('lsP').style.width=pct(p);$('lsP').textContent='North '+pct(p);
+      $('lsP2').style.width=pct(1-p);$('lsP2').textContent='South '+pct(1-p);
+      $('lsYear').textContent='Year '+yr;
+      ['lsA','lsA2','lsP','lsP2'].forEach(id=>{const e=$(id);if(parseFloat(e.style.width)<14)e.textContent='';});
+    }
+    ls.onclick=()=>{a=patrol(a);yr++;render();};
+    $('lsReset').onclick=()=>{a=.6;yr=0;render();};
+    render();
+  }
+
+  const dt=document.getElementById('deanon');
+  if(dt){
+    const R=[[1,'11524','Mar 2009','F','Anxiety'],[2,'11524','Mar 2009','M','None'],[3,'11524','Jun 2008','F','Asthma'],[4,'11524','Nov 2009','F','None'],[5,'11524','Jan 2008','M','Diabetes'],[6,'15771','Mar 2009','F','Migraine'],[7,'15771','Aug 2008','M','None'],[8,'10434','Mar 2009','F','Eczema'],[9,'10434','Feb 2009','M','Asthma'],[10,'15771','May 2009','F','None'],[11,'10434','Oct 2008','M','Anxiety'],[12,'15771','Dec 2009','F','Diabetes']];
+    const tests=[r=>r[1]==='11524',r=>r[2]==='Mar 2009',r=>r[3]==='F'];
+    const on=new Set();
+    R.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML=r.map(c=>'<td>'+c+'</td>').join('');dt.appendChild(tr);});
+    const rows=[...dt.querySelectorAll('tr')].slice(1);
+    function upd(){let n=0;rows.forEach((tr,i)=>{const ok=[...on].every(k=>tests[k](R[i]));tr.classList.toggle('out',!ok);if(ok)n++;});
+      rows.forEach((tr,i)=>tr.classList.toggle('hit',n===1&&!tr.classList.contains('out')));
+      document.getElementById('deLeft').textContent=n===1?'1 record left: Maria. Her condition is now exposed.':n+' possible records';
+      document.querySelectorAll('[data-clue]').forEach(b=>{if(b.dataset.clue!=='r')b.classList.toggle('on',on.has(+b.dataset.clue));});}
+    document.querySelectorAll('[data-clue]').forEach(b=>b.onclick=()=>{if(b.dataset.clue==='r')on.clear();else on.add(+b.dataset.clue);upd();});
+    upd();
+  }
+
+  go(0);
+})();
+</script>
+</body></html>
